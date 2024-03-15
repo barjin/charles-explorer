@@ -7,3 +7,5 @@ UPDATE "Person" SET "type"='EXTERNAL' WHERE "id"='1845501456778964';
 
 DELETE FROM "Class" WHERE "id"='YDA203';
 DELETE FROM "Class" WHERE "id"='YDA229';
+
+UPDATE "Text" SET "value"='Mgr. Bohuslav Rejzl Ph.D.' where id = (SELECT "B" FROM "_PersonNames" where "A"='1946885852496982');
