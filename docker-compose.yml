@@ -27,16 +27,6 @@ services:
     networks:
       - interhub
 
-  debug-web:
-    build:
-      context: .
-      dockerfile: ./dockerfiles/Dockerfile.debugapp
-    ports:
-      - "8080:3000"
-    networks: 
-      - interhub
-    restart: unless-stopped
-
   solr:
     image: solr
     volumes:
@@ -58,6 +48,36 @@ services:
       solr-user-fix:
         condition: service_completed_successfully
 
+  memgraph:
+    image: memgraph/memgraph-mage
+    ports:
+      - "7687:7687"
+    hostname: memgraph
+    restart: unless-stopped
+    profiles: ['app']
+    networks:
+      interhub:    
+        aliases:
+        - memgraph.charles
+    deploy:
+      resources:
+        limits:
+          memory: "1G"      
+    volumes:
+      - mg-data:/var/lib/memgraph
+      - type: bind
+        source: .
+        target: /app
+
+  sqlite-workbench:
+    image: keinos/sqlite3
+    hostname: sqlite-workbench
+    profiles: ['sqlite']
+    volumes:
+      - type: bind
+        source: .
+        target: /app
+
   ker:
     build: ./packages/nanoker
     hostname: ker
@@ -73,6 +93,7 @@ services:
        interhub:    
           aliases:
             - ker.charles
+
   db:
     image: postgres
     restart: unless-stopped
@@ -95,25 +116,6 @@ services:
         interhub:    
             aliases:
               - postgres.charles
-
-  social-network:
-    build: 
-      context: .
-      dockerfile: ./dockerfiles/Dockerfile.graph
-    restart: unless-stopped
-    deploy:
-        resources:
-            limits:
-                memory: "512M"
-    volumes:
-      - type: bind
-        source: ./packages/go-network/graph.db
-        target: /app/graph.db
-    profiles: ['app']
-    networks:
-      interhub:    
-          aliases:
-            - gonetwork.charles
 
   seed-data:
     build: 
@@ -160,3 +162,6 @@ services:
 networks:
   interhub:
     driver: bridge
+
+volumes:
+  mg-data:

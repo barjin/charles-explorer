@@ -164,7 +164,7 @@ export const loader = async ({ request, params }: LoaderArgs) => {
   const query = getQueryParam(request, 'query');
   const lang = await remixi18n.getLocale(request);
   const t = await remixi18n.getFixedT(request, 'common');
-  const ids = id?.split(',').filter((x,i,a) => a.indexOf(x) === i);
+  const ids = decodeURIComponent(id)?.split(',').filter((x,i,a) => a.indexOf(x) === i);
 
   if (!isValidEntity(category) || !ids || ids.length === 0) {
     throw new Response(null, {
@@ -280,7 +280,9 @@ function Filters({filters}: {filters: any[]}) {
               const lastPathPart = pathSegments.pop();
               const newPathname = lastPathPart.split(',').filter((y) => {
                 if(y[0] === '[') {
-                  return parsePackedId(y).every((z) => z !== encodeURIComponent(x.id));
+                  return !parsePackedId(decodeURIComponent(y)).some((z) => 
+                    z === encodeURIComponent(x.id)
+                  );
                 }
                 return y !== encodeURIComponent(x.id)
               }).join(',');
