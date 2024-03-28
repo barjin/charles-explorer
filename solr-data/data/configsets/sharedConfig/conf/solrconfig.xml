@@ -764,7 +764,7 @@
       <str name="highlight">false</str>
       <str name="field">lvl0_cs</str>
       <str name="suggestAnalyzerFieldType">text_cz</str>
-      <str name="buildOnStartup">true</str>
+      <str name="buildOnStartup">false</str>
     </lst>
     <lst name="suggester">
       <str name="name">en_suggester</str>
@@ -773,7 +773,7 @@
       <str name="highlight">false</str>
       <str name="field">lvl0_en</str>
       <str name="suggestAnalyzerFieldType">text_en</str>
-      <str name="buildOnStartup">true</str>
+      <str name="buildOnStartup">false</str>
     </lst>
   </searchComponent>
 
