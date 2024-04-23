@@ -203,7 +203,8 @@ export async function loader({ request, params }: LoaderArgs): Promise<NetworkDa
             faculties: {
                 select: {
                     id: true,
-                    names: true
+                    names: true,
+                    abbreviations: true,
                 }
             }
         }

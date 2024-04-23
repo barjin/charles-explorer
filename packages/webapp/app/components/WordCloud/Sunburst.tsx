@@ -1,17 +1,18 @@
-import { useFetcher, useLocation, useMatches, useNavigate, useParams } from "@remix-run/react";
+import { useFetcher, useLocation, useNavigate, useParams, useSearchParams } from "@remix-run/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PiSpinner } from "react-icons/pi";
 import * as d3 from 'd3';
-import { Transition } from "@headlessui/react";
 import { MdClose } from "react-icons/md";
 import { getFacultyColor } from "~/utils/colors";
 import { stripTitles } from "~/utils/people";
 import type { NetworkData, PersonNode, PublicationNode } from "~/routes/$category/network";
 import { parsePackedId } from "~/routes/$category/$id";
+import { GraphTooltip } from "./GraphTooltip";
 
 type DataPoint = PersonNode & { coauthorships: number; textContent: string };
 
 const MAX_NODES = 50;
+
 /**
  * (Heavily) customized version of https://d3-graph-gallery.com/graph/donut_label.html
  */
@@ -19,17 +20,17 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
     const svgContainer = useRef<HTMLElement>(null);
     const navigate = useNavigate();
     const location = useLocation();
-
+    const [searchParams, setSearchParams] = useSearchParams();
     const lastPathPart = location.pathname.split('/').pop();
 
     const d3Data = useRef<d3.Selection<any, any, any, any> | null>(null);
+    const [tooltipData, setTooltipData] = useState<Parameters<typeof GraphTooltip>[0]>({ position: [0,0], data: null, visible: false});
 
     const [graphSearchQuery, setGraphQuery] = useState<string>('');
 
     const isCurrentNode = useCallback((d) => {
         return enterIds.includes(d.PERSON_ID) || enterIds.includes(d.PUBLICATION_ID);
     }, [enterIds]);
-
 
     const getCleanData = useCallback((data) => {
         const nodesById = new Map(data.nodes.map(x => [x.id, x]));
@@ -44,16 +45,31 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
             return acc;
         }, new Map<string, any[]>());
 
-        console.log(data);
-
         const filtered = data
             .nodes
             .filter(x => x.coauthorships > 0 && x.label === 'person' && !isCurrentNode(x))
             .map(x => ({
                 ...x,
                 textContent: edges?.get(x?.id).map(x => x?.TITLE).join(' '),
-            }))
-            .sort((a,b) => b.coauthorships - a.coauthorships)
+            }));
+
+        const faculties = data.nodes
+            .reduce((acc, x) => {
+                x.faculties?.forEach(f => {
+                    acc.set(f.id, (acc.get(f.id) ?? 0) + 1);
+                });
+                return acc;
+            }, new Map<string, number>());
+
+        const sorted = filtered.sort((a,b) => {
+            if(searchParams.get('sort') === 'faculty'){
+                return (faculties.get(b.faculties?.[0]?.id ?? 'unknown') ?? 0) - (faculties.get(a.faculties?.[0]?.id ?? 'unknown') ?? 0) || b.coauthorships - a.coauthorships;
+            } else {
+                return b.coauthorships - a.coauthorships;
+            }
+        });
+
+        const truncated = sorted
             .reduce((acc, x, i) => {
                 if(i === MAX_NODES){
                     acc.push({
@@ -72,7 +88,7 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
             }, []);
 
         return [
-            ...filtered, 
+            ...truncated, 
             ...Array(Math.max(0, MAX_NODES + 1 - filtered.length)).fill({
                 id: 'empty',
                 PERSON_NAME: '',
@@ -121,7 +137,7 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
             } 
         }
 
-        const title = d3Data.current
+        d3Data.current
             .selectAll('.title')
             .data(data.nodes.filter(x => isCurrentNode(x)).map(x => stripTitles(x.PERSON_NAME)))
             .join('text')
@@ -190,12 +206,47 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
             };
         }
 
+        const { width: containerWidth, height: containerHeight } = svgContainer.current?.getBoundingClientRect() ?? { x: 0, y: 0 };
+
         geometry
             .selectAll('.slice')
             .data(d => [d])
                 .join('path')
                 .attr('class', 'slice')
                 .attr('id', d => d.data.id)
+                .on('mouseenter', function(e) {
+                    const centroid = outerArc.centroid(e.target.__data__);
+                    const angle = e.target.__data__.startAngle + (e.target.__data__.endAngle - e.target.__data__.startAngle) / 2;
+
+                    setTooltipData({
+                        data: e.target.__data__.data,
+                        position: [centroid[0] + (containerWidth ?? 0) / 2 , centroid[1] + (containerHeight ?? 0) / 2],
+                        corner: angle < Math.PI ? angle < Math.PI / 2 ? 'bottom-left' : 'top-left' : angle < Math.PI * 1.5 ? 'top-right' : 'bottom-right',
+                        visible: true,
+                    });
+                })
+                .on('mouseleave', function (e) {
+                    const centroid = outerArc.centroid(e.target.__data__);
+                    const angle = e.target.__data__.startAngle + (e.target.__data__.endAngle - e.target.__data__.startAngle) / 2;
+
+                    setTooltipData({ 
+                        data: e.target.__data__.data,
+                        position: [centroid[0] + (containerWidth ?? 0) / 2 , centroid[1] + (containerHeight ?? 0) / 2],
+                        corner: angle < Math.PI ? angle < Math.PI / 2 ? 'top-left' : 'top-right' : angle < Math.PI * 1.5 ? 'bottom-right' : 'bottom-left',
+                        visible: false 
+                    });
+
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .style('opacity', 0.7);
+                })
+                .on('mouseover', function(e) {
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .style('opacity', 0.9);
+                })
                 .transition()
                 .duration(1000)
                 .attr('fill', d => d.data.id === 'other' 
@@ -213,6 +264,7 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
                 .style("fill", "none")
                 .attr("stroke-width", 1)
                 .style('opacity', d => d.data.id === 'empty' ? 0 : 1)
+                .style('pointer-events', 'none')
                 .transition()
                 .duration(1000)
                 .attrTween('points', function(a) {
@@ -281,9 +333,7 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
 
     return (
         <div className="relative w-full h-full">
-            <div
-                className="absolute w-full flex flex-row items-center">
-
+            <div className="absolute w-full flex flex-row items-center">
                 <div
                     className="p-1 pl-2 m-4 ml-2 rounded-md shadow-md bg-white flex flex-row items-center"
                 >
@@ -298,20 +348,37 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
                         onClick={() => setGraphQuery('')}
                     />
                 </div>
-                {
-                    data.keywords
-                    .filter((x,i,a) => a.findIndex(y => x.startsWith(y)) === i)
-                    .map((keyword, i) => (
-                        <span 
-                            key={i} 
-                            className="my-4 py-2 px-4 rounded-full shadow-md bg-blue-500 text-white font-semibold text-xs ml-2 cursor-pointer"
-                            onClick={() => setGraphQuery(keyword)}
-                        >
-                                {keyword}
-                        </span>
-                    ))
-                }
+                <div className="flex flex-row items-center">
+                    {
+                        data.keywords
+                        .filter((x,i,a) => a.findIndex(y => x.startsWith(y)) === i)
+                        .map((keyword, i) => (
+                            <span 
+                                key={i} 
+                                className="my-4 py-2 px-4 rounded-full shadow-md bg-blue-500 text-white font-semibold text-xs ml-2 cursor-pointer"
+                                onClick={() => setGraphQuery(keyword)}
+                            >
+                                    {keyword}
+                            </span>
+                        ))
+                    }
+                </div>
+                <div className="flex-1"></div>
+                <div>
+                    <span className="text-sm text-gray-500">Sort by:</span>
+                    <select 
+                        className="p-2 m-4 rounded-md shadow-md bg-white"
+                        onChange={(e) => setSearchParams((p) => { p.set('sort', e.target.value); return p; })}
+                        value={searchParams.get('sort') ?? 'global'}
+                    >
+                        <option value="global">Global author score</option>
+                        <option value="faculty">Faculty score</option>
+                    </select>
+                </div>
             </div>
+            <GraphTooltip 
+                {...tooltipData}
+            />
             <div
                 className="w-full h-full z-0"
                 ref={svgContainer}
@@ -344,8 +411,6 @@ export function SunburstView() {
     const fetcher = useFetcher<NetworkData>();
     const params = useParams();
     const location = useLocation();
-    const mouseInteraction = useRef<HTMLDivElement>(null);
-
     const startIds = params.id?.split(',') as string[] ?? [];
 
     useEffect(() => {
@@ -355,39 +420,13 @@ export function SunburstView() {
     return (            
         <div className="w-full h-full text-gray-700 relative">
             {
-                <>
-                { /**<Transition
-                    show={!fetcher.data || fetcher.state !== 'idle'}
-                    enter="transition-opacity duration-500"
-                    enterFrom="opacity-0"
-                    enterTo="opacity-100"
-                    className='w-full h-full items-center flex justify-center flex-col bg-slate-100 absolute z-40'
-                >
-                        <PiSpinner className="spinner" size={32}/>
-                        <Transition
-                            show={!fetcher.data || fetcher.state !== 'idle'}
-                            leave="transition-all duration-150"
-                            leaveFrom="pt-0"
-                            leaveTo="pt-5"
-                        >
-                            <p className="mt-2">Loading network view...</p>
-                        </Transition>
-            </Transition> */}
-                {
-                    !fetcher.data
-                    ? <></> 
-                    : 
-                    <div
-                        className="w-full h-full relative"
-                        ref={mouseInteraction}
-                    >
-                        <PieChart 
-                            enterIds={startIds.flatMap(parsePackedId)}
-                            data={countCoauthorships(fetcher.data)}
-                        />
-                    </div>
-                }
-                </>
+                !fetcher.data
+                ? <></> 
+                :
+                <PieChart 
+                    enterIds={startIds.flatMap(parsePackedId)}
+                    data={countCoauthorships(fetcher.data)}
+                />
             }
         </div>
     );
