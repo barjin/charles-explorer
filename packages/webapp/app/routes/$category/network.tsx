@@ -1,8 +1,67 @@
 import { type LoaderArgs } from "@remix-run/node";
 import graph from 'neo4j-driver';
-import type { Integer, Node, QueryResult, RecordShape } from 'neo4j-driver';
+import type { Integer, Node as Neo4JNode, QueryResult, RecordShape } from 'neo4j-driver';
 import { searchClient } from "~/connectors/solr.server";
+import type { Person, Faculty } from "@prisma/client";
+import { db } from "@charles-explorer/prisma";
+import { parsePackedId } from "./$id";
+import { normalizeName } from "~/utils/people";
 
+type PersonId = string;
+type PublicationId = string;
+
+export interface PersonNode {
+    id: PersonId,
+    PERSON_ID: string,
+    PERSON_NAME: string,
+    faculties: Faculty[];
+    type: Person['type'],
+    label: 'person',
+}
+
+export interface PublicationNode {
+    id: PublicationId,
+    PUBLICATION_ID: string,
+    TITLE: string,
+    PUB_YEAR: number,
+    label: 'publication',
+}
+
+interface AuthorEdge {
+    type: 'author',
+    source: PersonId,
+    target: PublicationId,
+}
+
+type Node = PersonNode | PublicationNode;
+type Edge = AuthorEdge;
+
+export interface NetworkData {
+    nodes: Node[];
+    edges: Edge[];
+    keywords: string[];
+}
+
+function getGroupQuery(ids: string[][]) {
+    const singles = ids.filter(x => x.length === 1);
+    const multis = ids.filter(x => x.length > 1);
+
+    const query = singles.map(id => `match 
+    (:person { PERSON_ID: "${id[0]}" })-->(pub)
+with pub`).join('\n');
+
+    const query2 = multis.map(id => `match 
+    (a:person)-->(pub)
+where a.PERSON_ID in ["${id?.join('", "')}"]
+with pub`).join('\n');
+
+    const query3 = `match
+    p=(:person)--(pub)
+    with project(p) as g
+return g`;
+
+    return [query, query2, query3].join('\n');
+};
 
 const driver = graph.driver(process.env.MEMGRAPH_URL ?? 'bolt://localhost:7687');
 /**
@@ -11,12 +70,12 @@ const driver = graph.driver(process.env.MEMGRAPH_URL ?? 'bolt://localhost:7687')
  * @param param0 
  * @returns 
  */
-export async function loader({ request, params }: LoaderArgs): Promise<any> {
+export async function loader({ request, params }: LoaderArgs): Promise<NetworkData> {
     const ids = new URL(request.url).searchParams.getAll('id');
 
     let retrievedGraph: QueryResult<RecordShape> = { records: [{ _fields: [{ nodes: [], edges: [] }] }] };
-    let identities: QueryResult<RecordShape> = { records: [] };
-    let communities: QueryResult<RecordShape> = { records: [] };
+    let communities: Pick<QueryResult<RecordShape>,'records'> = { records: [] };
+
     const communityMap = new Map();
 
     if (ids.length === 0) {
@@ -46,37 +105,6 @@ export async function loader({ request, params }: LoaderArgs): Promise<any> {
             return result;
         })();
         
-        const identitiesP = (async () => {
-            const session = await driver.session({ defaultAccessMode: graph.session.READ });
-            const result = await session.executeRead((tx) => 
-            tx.run(`
-                match 
-                    (origin:person {PERSON_ID: $personId})-->(pub)<--(c)
-                with 
-                    reduce(
-                    accumulator = "", 
-                    variable IN collections.sort(
-                        collections.remove_all(
-                        split(
-                            toLower(coalesce(c.PERSON_NAME, "")), 
-                            ' '), 
-                        [ "doc.", "ph.d.", "phd", "rndr.", "mgr.", "prof.", "csc.", "ing.", "m.sc.", "mudr.", "dipl.-inform.", "dipl.-ing.", "bc.", "drsc."]
-                        )
-                    ) | accumulator + " " + variable
-                    ) as name_normalized, 
-                    MIN(c.PERSON_NAME) as name,
-                    collect(DISTINCT c.PERSON_ID) as ids, 
-                    collect(DISTINCT c) as nodes,
-                    count(pub) as common_pub_count
-                return name_normalized, name, ids, common_pub_count, nodes
-                order by common_pub_count desc;`, 
-                    { personId: ids[0] }
-                )
-            );
-            await session.close();
-            return result;
-        })();
-        
         const communitiesP = (async () => {
             const session = await driver.session({ defaultAccessMode: graph.session.READ });
             const result = await session.executeRead((tx) => 
@@ -94,87 +122,63 @@ export async function loader({ request, params }: LoaderArgs): Promise<any> {
             return result;
         })();
     
-        [retrievedGraph, identities, communities] = await Promise.all([retrievedGraphP, identitiesP, communitiesP]);
+        [retrievedGraph, communities] = await Promise.all([retrievedGraphP, communitiesP]);
 
-    
-        const communityArray = communities.records.map(x => ({node: (x.get('node') as Node).elementId, community: (x.get('community') as Integer).toNumber()}));
+        const communityArray = communities.records.map(x => ({node: (x.get('node') as Neo4JNode).elementId, community: (x.get('community') as Integer).toNumber()}));
     
         for (const { node, community } of communityArray) {
             communityMap.set(node, community);
         }
     } else {
-        const people = await (async () => {
+        retrievedGraph = await (async () => {
             const session = await driver.session({ defaultAccessMode: graph.session.READ });
-            const result = await session.executeRead((tx) => 
-                tx.run(`
-                    match 
-                        p=(a:person)
-                    where
-                        // this takes a lot of time - the index is not used
-                        a.PERSON_ID in $personIds 
-                    with project(p) as group_graph
-                    return group_graph
-                `
-                , { personIds: ids })
-            );
+            const result = await session.executeRead((tx) => tx.run(getGroupQuery(ids.map(parsePackedId))));
             await session.close();
             return result;
         })();
-
-        const inducedPublications = await (async () => {
-            const session = await driver.session({ defaultAccessMode: graph.session.READ });
-            const result = await session.executeRead((tx) => 
-                tx.run(`
-                    call { // get the people
-                        match 
-                            (a:person)
-                            where
-                            // this takes a lot of time - the index is not used
-                            a.PERSON_ID in $personIds 
-                            with collect(a) as group
-                        return group
-                    }
-                    with group
-                    match p=(a:person)-[x]->(pub:publication)<-[y]-(b:person)
-                    where a in group and b in group
-                    with project(p) as induced_pub_graph
-                    return induced_pub_graph;
-                `
-                , { personIds: ids })
-            );
-            await session.close();
-            return result;
-        })();
-        
-        retrievedGraph.records[0]._fields[0].nodes = [...people.records[0]._fields[0].nodes, ...inducedPublications.records[0]._fields[0].nodes];
-        retrievedGraph.records[0]._fields[0].edges = inducedPublications.records[0]._fields[0].edges;
     }
 
-    const nodeIdentityMap = new Map<string, string>();
+
     const publicationTitles: string[] = [];
+    const normalizedNametoPersonId = new Map<string, Neo4JNode[]>();
+    const nodeIdentityMap = new Map<string, string>();
 
-    const outGraph: any = {
-        nodes: retrievedGraph.records[0]._fields[0].nodes.map((node: Node) => {
-            const identity = identities.records.find(r => r.get('nodes').some((x: Node) => x.identity.toNumber() === node.identity.toNumber()));
+    retrievedGraph.records[0].get('g').nodes.forEach((node: Neo4JNode) => {
+        if(!node.labels.includes('person')) return;
 
+        const name = normalizeName(node.properties.PERSON_NAME);
+        const personId = node.properties.PERSON_ID;
+
+        if(normalizedNametoPersonId.has(name)) {
+            normalizedNametoPersonId.get(name)!.push(node);
+        } else {
+            normalizedNametoPersonId.set(name, [node]);
+        }
+    });
+
+    [...normalizedNametoPersonId.values()].forEach((nodes) => {
+        nodes.forEach((node) => {
+            nodeIdentityMap.set(node.elementId, nodes[0].elementId);
+        });
+    });
+
+    const outGraph: NetworkData = {
+        nodes: retrievedGraph.records[0]._fields[0].nodes.map((node: Neo4JNode) => {
             if(node.properties.TITLE) {
                 publicationTitles.push(node.properties.TITLE);
             }
 
-            if(nodeIdentityMap.has(node.elementId)) return false;
-    
-            identity?.get("nodes")?.forEach((alternative: Node) => {
-                nodeIdentityMap.set(alternative.elementId, node.elementId);
-            });
+            if((nodeIdentityMap.get(node.elementId) ?? node.elementId) !== node.elementId) return false;
 
-            nodeIdentityMap.set(node.elementId, node.elementId);
+            const alternatives = normalizedNametoPersonId.get(normalizeName(node.properties.PERSON_NAME));
     
             return {
                 ...node.properties,
                 id: node.elementId,
                 label: node.labels[0],
-                alternativeIds: identity?.get("ids"),
+                alternativeIds: alternatives?.map(x => x.properties.PERSON_ID) ?? [],
                 community: communityMap.get(node.elementId),
+                PERSON_ID: alternatives?.find(x => !x.properties.PERSON_ID.includes('-'))?.properties.PERSON_ID ?? node.properties.PERSON_ID,
             }
         }).filter(x => x),
         edges: retrievedGraph.records[0]._fields[0].edges.map(edge => ({
@@ -182,7 +186,37 @@ export async function loader({ request, params }: LoaderArgs): Promise<any> {
             source: nodeIdentityMap.get(edge.startNodeElementId),
             target: edge.endNodeElementId,
         })),
+        keywords: [] as string[],
     };
+
+    const peopleInNetwork = outGraph.nodes.filter(node => node.label === 'person') as PersonNode[];
+
+    const enhancedPeople = await db.person.findMany({
+        where: {
+            id: {
+                in: peopleInNetwork.map(person => person.PERSON_ID)
+            }
+        },
+        select: {
+            id: true,
+            type: true,
+            faculties: {
+                select: {
+                    id: true,
+                    names: true
+                }
+            }
+        }
+    });
+
+    for (const person of outGraph.nodes as PersonNode[]) {
+        const enhancedPerson = enhancedPeople.find(p => p.id === person.PERSON_ID);
+
+        if (enhancedPerson) {
+            person.faculties = enhancedPerson.faculties;
+            person.type = enhancedPerson.type;
+        }
+    }
 
     const keywords = await searchClient.getKeywords(publicationTitles.join(' '), { lang: 'en' });
     outGraph.keywords = [...keywords.slice(0, 3), ...keywords.slice(-3)].map((keyword, i) => keyword.value); 

@@ -89,7 +89,7 @@ async function loadEntities(category, ids) {
     };
 }
 
-function parsePackedId(id: string) {
+export function parsePackedId(id: string) {
   if(id[0] === '[' && id[id.length - 1] === ']') {
     return id.slice(1, -1).split('|');
   }
@@ -99,7 +99,6 @@ function parsePackedId(id: string) {
 }
 
 async function loadGroup(ids: string[]) {
-
   const peopleIds: string[][] = ids.map(parsePackedId);
 
   const people = await db.person.findMany({
@@ -278,13 +277,13 @@ function Filters({filters}: {filters: any[]}) {
               const pathSegments = pathname.split('/');
 
               const lastPathPart = pathSegments.pop();
-              const newPathname = lastPathPart.split(',').filter((y) => {
+              const newPathname = lastPathPart?.split(',').filter((y) => {
                 if(y[0] === '[') {
                   return !parsePackedId(decodeURIComponent(y)).some((z) => 
-                    z === encodeURIComponent(x.id)
+                    encodeURIComponent(decodeURIComponent(z)) === encodeURIComponent(x.id)
                   );
                 }
-                return y !== encodeURIComponent(x.id)
+                return encodeURIComponent(decodeURIComponent(y)) !== encodeURIComponent(x.id)
               }).join(',');
 
               navigate([...pathSegments, newPathname].join('/') + search);
