@@ -5,14 +5,11 @@ import * as d3 from 'd3';
 import { Transition } from "@headlessui/react";
 import { BiHome } from "react-icons/bi";
 import { MdClose } from "react-icons/md";
+import type { NetworkData } from "~/routes/$category/network";
 
 const colors = ['blue','purple','orange','red','green', 'orange']
 
-export default function Network({ data, enterIds }: { data: {
-    nodes: any[],
-    edges: any[],
-    keywords: string[],
-}, enterIds: string[] }) {
+export default function Network({ data, enterIds }: { data: NetworkData, enterIds: string[] }) {
     const svgContainer = useRef<HTMLElement>(null);
     const navigate = useNavigate();
     const location = useLocation();
@@ -278,10 +275,12 @@ export default function Network({ data, enterIds }: { data: {
         <div className="relative w-full h-full">
             <div
                 className="absolute w-full flex flex-row items-center">
-                    <div className="bg-white rounded-md shadow-md h-full text-gray-600 p-2">
+                    <div 
+                        className="bg-white rounded-md shadow-md h-full text-gray-600 p-2"
+                        onClick={fitZoom}
+                    >
                         <BiHome 
                             className="cursor-pointer"
-                            onClick={fitZoom}
                         />
                     </div>
                 <div
@@ -345,12 +344,11 @@ export default function Network({ data, enterIds }: { data: {
  * Renders a social network view on entities and their relationships
  */
 export function NetworkView() {
-    const fetcher = useFetcher();
+    const fetcher = useFetcher<NetworkData>();
     const params = useParams();
-    const data = useMatches();
     const location = useLocation();
 
-    const startIds = data[2]?.data?.searchResults?.map(x => x.id).slice(0,15) ?? [params.id?.split(',')[0]];
+    const startIds = [params.id?.split(',')[0]];
 
     useEffect(() => {
         fetcher.load(`/person/network?id=${startIds.join('&id=')}`);
