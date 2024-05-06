@@ -30,6 +30,7 @@ services:
   solr:
     image: solr
     volumes:
+      - solr-data:/mnt-volume
       - type: bind
         source: ./solr-data
         target: /var/solr/
@@ -114,6 +115,7 @@ services:
       - type: bind
         source: ./postgres-data
         target: /var/lib/postgresql/data
+      - pg-data:/mnt-volume
     ports:
       - "5432:5432"
     deploy:
@@ -177,3 +179,5 @@ networks:
 
 volumes:
   mg-data:
+  pg-data:
+  solr-data:
