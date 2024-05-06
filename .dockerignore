@@ -4,9 +4,13 @@
 **/scripts/
 
 **/packages/nanoker
+**/docs/
 
 **/.git
 **/explorer.db
 **/graph.db
+*.csv
+*.pickle
+**/build/
 
 !**/.env
