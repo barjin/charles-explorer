@@ -19,21 +19,13 @@ services:
   solr-user-fix:
     image: alpine
     profiles: ['app']
-    volumes:
-      - type: bind
-        source: ./solr-data
-        target: /var/solr/
-    command: sh -c "chown -R 8983:8983 /var/solr"
     networks:
       - interhub
 
   solr:
     image: solr
     volumes:
-      - solr-data:/mnt-volume
-      - type: bind
-        source: ./solr-data
-        target: /var/solr/
+      - solr-data:/var/solr/
     ports:
       - "8983:8983"
     environment:
@@ -112,10 +104,7 @@ services:
     restart: unless-stopped
     hostname: db
     volumes:
-      - type: bind
-        source: ./postgres-data
-        target: /var/lib/postgresql/data
-      - pg-data:/mnt-volume
+      - pg-data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
     deploy:
