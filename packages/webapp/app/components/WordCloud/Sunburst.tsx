@@ -189,23 +189,6 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
                 }
             });
 
-        function arcTween(a: d3.Arc<any, DataPoint>) {
-            const { arcTweenPositions } = previousTweenData.current;
-            const startI = d3.interpolate(arcTweenPositions[a.index]?.startAngle ?? 0, a.startAngle); //<-- interpolate start to end
-            const endI = d3.interpolate(arcTweenPositions[a.index]?.endAngle ?? 0, a.endAngle); //<-- interpolate end to end
-            
-            arcTweenPositions[a.index] = {...a};
-
-            return function(t) {
-                a.data.arcTweenPositions = { startAngle: startI(t), endAngle: endI(t) };
-
-                return arc({
-                    startAngle: startI(t),
-                    endAngle: endI(t)
-                } as any);
-            };
-        }
-
         const { width: containerWidth, height: containerHeight } = svgContainer.current?.getBoundingClientRect() ?? { x: 0, y: 0 };
 
         geometry
@@ -247,13 +230,13 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
                         .duration(200)
                         .style('opacity', 0.9);
                 })
+                .style('opacity', d => d.data.id === 'empty' ? 0 : 0.7)
+                .attr('d', arc)
                 .transition()
-                .duration(1000)
+                .duration(500)
                 .attr('fill', d => d.data.id === 'other' 
                     ? '#ccc' 
-                    : getFacultyColor(d.data.faculties?.[0]?.id ?? 'unknown'))
-                .attrTween('d', arcTween)
-                .style('opacity', d => d.data.id === 'empty' ? 0 : 0.7);
+                    : getFacultyColor(d.data.faculties?.[0]?.id ?? 'unknown'));
 
         geometry
             .selectAll('.label-line')
@@ -265,22 +248,18 @@ export default function PieChart({ data, enterIds }: { data: NetworkData, enterI
                 .attr("stroke-width", 1)
                 .style('opacity', d => d.data.id === 'empty' ? 0 : 1)
                 .style('pointer-events', 'none')
-                .transition()
-                .duration(1000)
-                .attrTween('points', function(a) {
-                    return function(t) {
-                        const start = arc.centroid({ 
-                            startAngle: a.data.arcTweenPositions?.startAngle ?? (Math.PI * 2), 
-                            endAngle: a.data.arcTweenPositions?.endAngle ?? (Math.PI * 2) 
-                        } as any);
-                        
-                        const end = outerArc.centroid({ 
-                            startAngle: a.data.arcTweenPositions?.startAngle ?? (Math.PI * 2),
-                            endAngle: a.data.arcTweenPositions?.endAngle ?? (Math.PI * 2)
-                        } as any);
-                        
-                        return [start, end];
-                    };
+                .attr('points', function(a) {
+                    const start = arc.centroid({ 
+                        startAngle: a?.startAngle ?? (Math.PI * 2), 
+                        endAngle: a?.endAngle ?? (Math.PI * 2) 
+                    } as any);
+                    
+                    const end = outerArc.centroid({ 
+                        startAngle: a?.startAngle ?? (Math.PI * 2),
+                        endAngle: a?.endAngle ?? (Math.PI * 2)
+                    } as any);
+                    
+                    return [start, end];
                 });
 
         geometry
