@@ -98,13 +98,16 @@ class ProgrammeSearchClient extends CategorySearchClient {
                     }
                 },
                 profiles: includeTextFields
-            }
+            },
+            take: rows
         });
+
+        const classMap = new Map(classes.map(({ id, score }) => [id, score]));
 
         return programmes
             .map(programme => ({ 
                 ...programme,
-                score: classes.filter(({ id }) => programme.classes.some(({ id: classId }) => classId === id)).reduce((acc, { score }) => acc + score, 0)
+                score: programme.classes.reduce((acc, { id }) => acc + (classMap.get(id) ?? 0), 0)
             }))
             .sort((a, b) => b.score - a.score)
             .slice(0, rows);

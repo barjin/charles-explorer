@@ -181,7 +181,8 @@ class SolrCollection {
                     ...p,
                     [x]: true
                 }), {}) : {})
-            }
+            },
+            take: options?.rows
         });
 
         return entities
