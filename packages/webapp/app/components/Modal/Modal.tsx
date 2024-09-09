@@ -1,5 +1,5 @@
 import { Dialog } from '@headlessui/react'
-import logo from '~/assets/logo.svg';
+import logo from '~/assets/logo_horizontal.svg';
 import { useTranslation } from 'react-i18next';
 
 function InfoModal() {
