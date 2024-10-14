@@ -19,6 +19,7 @@
 stages:          # List of stages for jobs, and their order of execution
   - deploy
   - data-update
+  - apply-deltas
 
 deploy-job:       # This job runs in the build stage, which runs first.
   stage: deploy
@@ -47,3 +48,16 @@ data-update:
     - echo "$DATA_UPDATE_SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
     - ssh -o StrictHostKeyChecking=no bar@nomos.is.cuni.cz "echo 'Connected to server!'"
+
+apply-deltas:
+  stage: apply-deltas
+  image: alpine
+  rules:
+    - when: manual
+      allow_failure: true
+  script:
+    - apk add --no-cache openssh-client
+    - mkdir -p ~/.ssh
+    - echo "$GENERAL_SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh -o StrictHostKeyChecking=no bar@nomos.is.cuni.cz "./scripts/apply-deltas.sh"
