@@ -5,9 +5,9 @@ import { Tooltip } from "react-tooltip";
 import { useParams, useSearchParams } from "@remix-run/react"
 import { useTranslation } from "react-i18next";
 
-import { SunburstView } from "~/components/WordCloud/Sunburst";
-import { WordCloud } from "~/components/WordCloud/WordCloud";
-import { NetworkView } from "~/components/WordCloud/NetworkView"
+import { SunburstView } from "~/components/Visualization/Sunburst";
+import { WordCloud } from "~/components/Visualization/WordCloud";
+import { NetworkView } from "~/components/Visualization/NetworkView"
 
 export const viewTypes = [
     { name: 'cloud', icon: MdCloudQueue, component: WordCloud, tooltipLocalizationKey: 'views.wordcloud' },
@@ -53,30 +53,23 @@ function ViewmodeSwitch() {
 
 export function Visualizer({ type, data, context }) {
   const { category } = useParams();
-  const showSunburst = category === 'person' && type === 'sunburst' && context === 'entity';
-  let showNetwork = category === 'person' && type === 'network';
-  let showCloud = !showSunburst && !showNetwork;
-
-  if (category === 'person' && showCloud) {
-    showNetwork = true;
-    showCloud = false;
-  }
+  const personDetailView = category === 'person' && context === 'entity';
+  
 
   return (
       <div className="w-full h-full relative">
           {
+            personDetailView &&
             <div className="absolute h-full -left-4">
                 <ViewmodeSwitch />
             </div>
           }
           {
-            showCloud && <WordCloud {...{data, context}}/>
-          }
-          {
-            showSunburst && <SunburstView  {...{data, context}} />
-          }
-          {
-            showNetwork && <NetworkView {...{data, context}} />
+            (personDetailView && (
+              (type === 'sunburst' && <SunburstView  {...{data, context}} />) ||
+              <NetworkView {...{data, context}} />
+            )) || 
+            <WordCloud {...{data, context}}/>
           }
       </div>
   )
