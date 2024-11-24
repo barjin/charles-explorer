@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import remixi18n from '~/i18next.server';
 import Topbar from "~/components/Topbar/Topbar"
 
-import { Visualizer } from "~/components/WordCloud/Visualizer";
+import { Visualizer } from "~/components/Visualization/Visualizer";
 
 /**
  * Redirects the user from the root of the website to a random search query.
