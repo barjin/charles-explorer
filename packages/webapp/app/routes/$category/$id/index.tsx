@@ -158,6 +158,33 @@ async function loadGroup(ids: string[]) {
   }
 }
 
+/**
+ * Recursively traverses the object structure and removes all fields that should be redacted.
+ * @param obj 
+ * @param fields 
+ */
+function redactData(obj: any, redactedFields: string[]): any {
+  if (typeof obj !== 'object' || obj === null) {
+    return obj;
+  }
+
+  if (Array.isArray(obj)) {
+    return obj.map(x => redactData(x, redactedFields));
+  }
+
+  const newObj = {...obj};
+  for (const field of redactedFields) {
+    delete newObj[field];
+  }
+
+  for (const key in newObj) {
+    newObj[key] = redactData(newObj[key], redactedFields);
+  }
+
+  return newObj;
+}
+
+
 export const loader = async ({ request, params }: LoaderArgs) => {
   const { category, id } = params;
   const query = getQueryParam(request, 'query');
@@ -212,7 +239,7 @@ export const loader = async ({ request, params }: LoaderArgs) => {
 
   data.imageURL = imageURL.toString();
 
-  return data;
+  return redactData(data, ['private_id']);
 }
 
 export function meta({ data }: { data: Awaited<ReturnType<typeof loader>> }) {

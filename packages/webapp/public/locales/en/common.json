@@ -25,6 +25,14 @@
         "betaDescription": "The beta version is a testing version of the application. It is not yet fully functional and may contain errors. If you encounter any errors, don't hesitate to contact us!",
         "currentBetaFeatures": "Current beta features"
     },
+    "export": {
+        "exportCurrentData": "Export current view",
+        "exportTitle": "Data export",
+        "exportDescription": "Download data from the current view in the selected format. Note that the export may take a while to generate. Hierarchical formats (e.g. JSON or XML) are in general more suitable for Charles Explorer exports.",
+        "exportEncoding": "Every Charles Explorer file is UTF-8 encoded. The CSV export uses comma as a separator and double quotes as a quote character (not required for values without special characters).",
+        "exportFormat": "Export format",
+        "exportAs": "Export as"
+    },
     "views": {
         "wordcloud": "Topics",
         "network": "Social network",

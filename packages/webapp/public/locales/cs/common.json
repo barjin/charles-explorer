@@ -25,6 +25,14 @@
         "betaDescription": "Tato verze je v testovacím provozu a může obsahovat chyby. Pokud narazíte na nějakou chybu, nebojte se nám napsat!",
         "currentBetaFeatures": "Funkce aktuálně dostupné v beta verzi"
     },
+    "export": {
+        "exportCurrentData": "Exportovat aktuální pohled",
+        "exportTitle": "Exportovat data",
+        "exportDescription": "Stáhne data z aktuálního pohledu ve vybraném formátu. Export může chvíli trvat. Pro datové exporty z Charles Exploreru jsou obecně vhodnější hierarchické formáty (např. JSON nebo XML).",
+        "exportEncoding": "Každý soubor z Charles Exploreru je kódován v UTF-8. Při exportu do CSV je použita čárka (,) jako oddělovač a uvozovky (\") jako ohraničení hodnoty (není nutné pro hodnoty bez speciálních znaků).",
+        "exportFormat": "Formát exportu",
+        "exportAs": "Exportovat jako"
+    },
     "views": {
         "wordcloud": "Témata",
         "network": "Síť",
