@@ -4,7 +4,7 @@ import type { Integer, Node as Neo4JNode, QueryResult, RecordShape } from 'neo4j
 import { searchClient } from "~/connectors/solr.server";
 import type { Person, Faculty } from "@prisma/client";
 import { db } from "@charles-explorer/prisma";
-import { parsePackedId } from "./$id";
+import { parsePackedId } from "./$id/index";
 import { normalizeName } from "~/utils/people";
 
 type PersonId = string;

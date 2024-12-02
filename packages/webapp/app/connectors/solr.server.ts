@@ -124,6 +124,11 @@ class PersonSearchClient extends CategorySearchClient {
         super(searchClient);
         this.category = 'person';
     }
+
+    override async search(query: string, { rows = DEFAULT_ROWS_LIMIT, includeTextFields = false } = {}): Promise<any[]> {
+        const data = await super.search(query, { rows, includeTextFields });
+        return data.map(x => ({ ...x, private_id: undefined }));
+    }
 }
 
 /**

@@ -6,7 +6,7 @@ import { MdClose } from "react-icons/md";
 import { getFacultyColor } from "~/utils/colors";
 import { stripTitles } from "~/utils/people";
 import type { NetworkData, PersonNode, PublicationNode } from "~/routes/$category/network";
-import { parsePackedId } from "~/routes/$category/$id";
+import { parsePackedId } from "~/routes/$category/$id/index";
 import { GraphTooltip } from "./GraphTooltip";
 
 type DataPoint = PersonNode & { coauthorships: number; textContent: string };
