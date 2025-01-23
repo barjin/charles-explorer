@@ -24,3 +24,7 @@ UPDATE "Text" SET "value"='Marquis de l''Hospital and Analysis of the infinitely
 DELETE FROM "_FacultyToPerson" WHERE "B"='1509133676819129';
 -- Add affiliation to 2. LF UK
 INSERT INTO "_FacultyToPerson" ("A", "B") VALUES ('11130', '1509133676819129');
+
+-- Lenka Kleinová is affiliated to 1. LF UK, and not internal
+UPDATE "_FacultyToPerson" SET "A" = '11110' WHERE "B" = '1043353526485602';
+UPDATE "Person" SET "type" = 'EXTERNAL' WHERE id = '1043353526485602';
