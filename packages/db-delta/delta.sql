@@ -28,3 +28,8 @@ INSERT INTO "_FacultyToPerson" ("A", "B") VALUES ('11130', '1509133676819129');
 -- Lenka Kleinová is affiliated to 1. LF UK, and not internal
 UPDATE "_FacultyToPerson" SET "A" = '11110' WHERE "B" = '1043353526485602';
 UPDATE "Person" SET "type" = 'EXTERNAL' WHERE id = '1043353526485602';
+
+-- Update the related publications as well.
+UPDATE "_FacultyToPublication" SET "A" = '11110' WHERE "A" = '11510' AND "B" = '620427';
+DELETE FROM "_FacultyToPublication" WHERE "A" = '11510' AND "B" = '604088';
+
