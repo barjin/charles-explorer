@@ -23,9 +23,9 @@ function InfoModal() {
       <p className='text-sm'>
         {t('modal.description')}
       </p>
-      <p className='mt-2 text-sm'>
+      {/* <p className='mt-2 text-sm'>
         {t('modal.versionTag')}
-      </p>
+      </p> */}
       <h3 className="text-sm font-bold mt-4">
         {t('modal.authors')}
       </h3>
