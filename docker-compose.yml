@@ -120,6 +120,44 @@ services:
             aliases:
               - postgres.charles
 
+  backup:
+    image: alpine
+    profiles: ['backup']
+    volumes:
+      - pg-data:/mnt/pg
+      - mg-data:/mnt/mg
+      - solr-data:/mnt/solr
+      - type: bind
+        source: .
+        target: /out
+    command: >
+      /bin/sh -c "
+      echo 'Backup started' &&
+      tar -cf /out/backup-pg.tar.gz -C /mnt/pg . &&
+      tar -cf /out/backup-mg.tar.gz -C /mnt/mg . &&
+      tar -cf /out/backup-solr.tar.gz -C /mnt/solr . &&
+      echo 'Backup completed' 
+      "
+
+  restore:
+    image: alpine
+    profiles: ['backup']
+    volumes:
+      - pg-data:/mnt/pg
+      - mg-data:/mnt/mg
+      - solr-data:/mnt/solr
+      - type: bind
+        source: .
+        target: /source-root
+    command: >
+      /bin/sh -c "
+      echo 'Restore started' &&
+      tar -xzf /source-root/backup.tar.gz -C /mnt/pg &&
+      tar -xzf /source-root/backup.tar.gz -C /mnt/mg &&
+      tar -xzf /source-root/backup.tar.gz -C /mnt/solr &&
+      echo 'Restore completed' 
+      "
+
   seed-data:
     build: 
       context: .
