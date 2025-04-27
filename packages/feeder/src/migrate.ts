@@ -238,7 +238,7 @@ export async function connectPrismaEntities(inDB: AsyncDatabase, outDB: typeof d
  * @param options Options object
  */
 export async function insertToSolr(coreName: string, inDB: typeof db, transformer: (a: any) => any, options?: { batchSize?: number, loadConnected?: boolean }){
-    const solr = new Solr(process.env.SOLR_URL ?? 'http://localhost:8983', inDB);
+    const solr = new Solr(process.env.SOLR_URL ?? 'http://localhost:8983');
 
     const { batchSize = 5000 } = options ?? {};
 

@@ -140,7 +140,7 @@ class SearchClient {
     private nanokerUrl: string;
 
     constructor(solrUrl: string, nanokerUrl: string) {
-        this.solr = new Solr(solrUrl, db);
+        this.solr = new Solr(solrUrl);
         this.nanokerUrl = nanokerUrl;
 
         this.categoryClients.set('class', new ClassSearchClient(this));

@@ -13,4 +13,4 @@
 *.pickle
 **/build/
 
-!**/.env
+**/.env

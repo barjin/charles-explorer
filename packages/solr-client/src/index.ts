@@ -216,10 +216,8 @@ class SolrCollection {
  */
 export class Solr {
     public url: string;
-    public database: typeof db;
-    constructor(url: string, database: typeof db) {
+    constructor(url: string) {
         this.url = url;
-        this.database = database;
     }
 
     /**
