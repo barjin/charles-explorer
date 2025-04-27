@@ -16,12 +16,6 @@ services:
         condition: service_started
     restart: unless-stopped
 
-  solr-user-fix:
-    image: alpine
-    profiles: ['app']
-    networks:
-      - interhub
-
   solr:
     image: solr
     volumes:
@@ -37,9 +31,6 @@ services:
        interhub:    
           aliases:
             - solr.charles
-    depends_on:
-      solr-user-fix:
-        condition: service_completed_successfully
 
   memgraph:
     image: memgraph/memgraph-mage
@@ -175,9 +166,6 @@ services:
         source: ./packages/database-scripts/
         target: /app/packages/database-scripts/
       - type: bind
-        source: ./packages/go-network/
-        target: /app/packages/go-network/
-      - type: bind
         source: ./.env
         target: /app/.env
     profiles: ['seeder']
@@ -198,7 +186,6 @@ services:
         cd /app
         rm -f graph.db
         sqlite3 /app/explorer.db < /app/packages/database-scripts/sqlite-graph.sql
-        mv /app/graph.db /app/packages/go-network/graph.db
 
 networks:
   interhub:
