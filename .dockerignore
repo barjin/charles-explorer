@@ -2,6 +2,7 @@
 **/solr-data/
 **/postgres-data/
 **/scripts/
+**/dockerfiles/
 
 **/packages/nanoker
 **/docs/

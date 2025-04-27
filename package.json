@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Monorepo for maintaining the Charles Explorer codebase",
   "main": "index.js",
-  "repository": "git@gitlab.mff.cuni.cz:barj/neocharles-explorer.git",
+  "repository": "https://gitlab.mff.cuni.cz/barj/charles-explorer",
   "author": "Jindřich Bär <jindrichbar@gmail.com>",
   "license": "MIT",
   "workspaces": [
@@ -20,6 +20,7 @@
     "autoprefixer": "^10.4.14",
     "concurrently": "^8.2.0",
     "eslint": "^8.48.0",
+    "node-gyp": "^11.2.0",
     "postcss": "^8.4.24",
     "prisma": "^5.2.0",
     "tailwindcss": "^3.3.2",

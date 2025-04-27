@@ -1,9 +1,0 @@
-FROM node:20-alpine
-
-COPY . /app
-WORKDIR /app
-
-RUN yarn --immutable
-WORKDIR /app
-
-CMD ["npm", "run", "dev", "--workspace=./packages/webapp/"]
