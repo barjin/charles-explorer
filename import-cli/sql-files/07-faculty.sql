@@ -1,0 +1,69 @@
+DELETE from PSQL__FacultyToProgramme where 1=1;
+DELETE from PSQL__FacultyToPublication where 1=1;
+DELETE from PSQL__FacultyAbbreviations where 1=1;
+DELETE from PSQL__FacultyNames where 1=1;
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL__FacultyAbbreviations(A, B)
+SELECT FACULTY_ID, ROWID + (SELECT max_id FROM MaxTextID) AS text_id
+FROM FACULTY
+WHERE ABBR IS NOT NULL
+AND ABBR != '';
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL_Text(id, lang, value)
+SELECT ROWID + (SELECT max_id FROM MaxTextID) AS text_id, 'cs', ABBR
+FROM FACULTY
+WHERE ABBR IS NOT NULL
+AND ABBR != '';
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL__FacultyNames(A, B)
+SELECT FACULTY_ID, ROWID + (SELECT max_id FROM MaxTextID) AS text_id
+FROM FACULTY
+WHERE FACULTY_NAME_CS IS NOT NULL
+AND FACULTY_NAME_CS != '';
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL_Text(id, lang, value)
+SELECT ROWID + (SELECT max_id FROM MaxTextID) AS text_id, 'cs', FACULTY_NAME_CS
+FROM FACULTY
+WHERE FACULTY_NAME_CS IS NOT NULL
+AND FACULTY_NAME_CS != '';
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL__FacultyNames(A, B)
+SELECT FACULTY_ID, ROWID + (SELECT max_id FROM MaxTextID) AS text_id
+FROM FACULTY
+WHERE FACULTY_NAME_EN IS NOT NULL
+AND FACULTY_NAME_EN != '';
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL_Text(id, lang, value)
+SELECT ROWID + (SELECT max_id FROM MaxTextID) AS text_id, 'en', FACULTY_NAME_EN
+FROM FACULTY
+WHERE FACULTY_NAME_EN IS NOT NULL
+AND FACULTY_NAME_EN != '';
+
+INSERT INTO PSQL__FacultyToProgramme(A, B)
+SELECT DISTINCT FACULTY_ID, ID
+FROM STUDY_PROGRAMME
+WHERE length(FACULTY_ID) > 0;
+
+INSERT INTO PSQL__FacultyToPublication(A, B)
+SELECT DISTINCT PSQL__DepartmentToFaculty.B, PSQL__DepartmentToPublication.B
+FROM PSQL__DepartmentToPublication
+JOIN PSQL__DepartmentToFaculty ON PSQL__DepartmentToFaculty.A = PSQL__DepartmentToPublication.A
+WHERE PSQL__DepartmentToPublication.B IS NOT NULL;

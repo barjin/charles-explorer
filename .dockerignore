@@ -1,5 +1,4 @@
 **/node_modules/
-**/solr-data/
 **/postgres-data/
 **/scripts/
 **/dockerfiles/
@@ -9,9 +8,11 @@
 
 **/.git
 **/explorer.db
+**/explorer.working.db
 **/graph.db
-*.csv
+**/*.csv
 *.pickle
 **/build/
 
 **/.env
+

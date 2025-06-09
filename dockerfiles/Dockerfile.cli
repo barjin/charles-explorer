@@ -1,0 +1,17 @@
+FROM node:lts-alpine
+
+COPY ./import-cli/package.json /app/package.json
+COPY ./import-cli/yarn.lock /app/yarn.lock
+
+WORKDIR /app
+RUN yarn --immutable
+
+RUN apk add --no-cache openssh-client sshpass openssl sqlite
+
+COPY ./import-cli /app/cli
+COPY ./packages/prisma /app/packages/prisma
+COPY ./solr-data/data/configsets /app/solr-configsets
+
+
+
+# CMD ["node", "/app/cli/index.mjs"]

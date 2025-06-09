@@ -5,9 +5,9 @@ services:
       dockerfile: ./dockerfiles/Dockerfile.app
     ports:
       - "8080:3000"
-    networks: 
+    networks:
       - interhub
-    profiles: ['live-app']
+    profiles: [ 'live-app' ]
     environment:
       - SOLR_URL=http://solr.charles:8983
       - NANOKER_URL=http://ker.charles:8547
@@ -21,7 +21,9 @@ services:
     restart: unless-stopped
 
   solr:
-    image: solr
+    build:
+      context: ./dockerfiles
+      dockerfile: ./Dockerfile.solr
     volumes:
       - solr-data:/var/solr/
     ports:
@@ -30,11 +32,11 @@ services:
       - SOLR_HEAP=4g
     hostname: solr
     restart: unless-stopped
-    profiles: ['live-app', 'dev-app']
+    profiles: [ 'live-app', 'dev-app' ]
     networks:
-       interhub:    
-          aliases:
-            - solr.charles
+      interhub:
+        aliases:
+          - solr.charles
 
   memgraph:
     image: memgraph/memgraph-mage
@@ -42,11 +44,11 @@ services:
       - "7687:7687"
     hostname: memgraph
     restart: unless-stopped
-    profiles: ['live-app', 'dev-app']
+    profiles: [ 'live-app', 'dev-app' ]
     networks:
-      interhub:    
+      interhub:
         aliases:
-        - memgraph.charles
+          - memgraph.charles
     deploy:
       resources:
         limits:
@@ -63,16 +65,16 @@ services:
       - "3002:3000"
     hostname: memgraph-lab
     restart: unless-stopped
-    profiles: ['debug']
+    profiles: [ 'debug' ]
     networks:
-      interhub:    
+      interhub:
         aliases:
-        - memgraph-lab.charles
+          - memgraph-lab.charles
 
   sqlite-workbench:
     image: keinos/sqlite3
     hostname: sqlite-workbench
-    profiles: ['sqlite']
+    profiles: [ 'sqlite' ]
     volumes:
       - type: bind
         source: .
@@ -84,18 +86,20 @@ services:
     ports:
       - "8547:8547"
     restart: unless-stopped
-    profiles: ['live-app', 'dev-app']
+    profiles: [ 'live-app', 'dev-app' ]
     deploy:
-        resources:
-            limits:
-                memory: "512M"
+      resources:
+        limits:
+          memory: "512M"
     networks:
-       interhub:    
-          aliases:
-            - ker.charles
+      interhub:
+        aliases:
+          - ker.charles
 
   db:
-    image: postgres
+    build:
+      context: ./dockerfiles
+      dockerfile: ./Dockerfile.postgres
     restart: unless-stopped
     hostname: db
     volumes:
@@ -103,21 +107,21 @@ services:
     ports:
       - "5432:5432"
     deploy:
-        resources:
-            limits:
-                memory: "1G"
-    profiles: ['live-app', 'dev-app']
+      resources:
+        limits:
+          memory: "1G"
+    profiles: [ 'live-app', 'dev-app' ]
     environment:
       POSTGRES_PASSWORD: charles_explorer_db_password
       PGDATA: /var/lib/postgresql/data/pgdata
     networks:
-        interhub:    
-            aliases:
-              - postgres.charles
+      interhub:
+        aliases:
+          - postgres.charles
 
   backup:
     image: alpine
-    profiles: ['backup']
+    profiles: [ 'backup' ]
     volumes:
       - pg-data:/mnt/pg
       - mg-data:/mnt/mg
@@ -126,17 +130,11 @@ services:
         source: .
         target: /out
     command: >
-      /bin/sh -c "
-      echo 'Backup started' &&
-      tar -cf /out/backup-pg.tar.gz -C /mnt/pg . &&
-      tar -cf /out/backup-mg.tar.gz -C /mnt/mg . &&
-      tar -cf /out/backup-solr.tar.gz -C /mnt/solr . &&
-      echo 'Backup completed' 
-      "
+      /bin/sh -c " echo 'Backup started' && tar -cf /out/backup-pg.tar.gz -C /mnt/pg . && tar -cf /out/backup-mg.tar.gz -C /mnt/mg . && tar -cf /out/backup-solr.tar.gz -C /mnt/solr . && echo 'Backup completed'  "
 
   restore:
     image: alpine
-    profiles: ['backup']
+    profiles: [ 'backup' ]
     volumes:
       - pg-data:/mnt/pg
       - mg-data:/mnt/mg
@@ -145,51 +143,26 @@ services:
         source: .
         target: /source-root
     command: >
-      /bin/sh -c "
-      echo 'Restore started' &&
-      tar -xzf /source-root/backup.tar.gz -C /mnt/pg &&
-      tar -xzf /source-root/backup.tar.gz -C /mnt/mg &&
-      tar -xzf /source-root/backup.tar.gz -C /mnt/solr &&
-      echo 'Restore completed' 
-      "
+      /bin/sh -c " echo 'Restore started' && tar -xzf /source-root/backup.tar.gz -C /mnt/pg && tar -xzf /source-root/backup.tar.gz -C /mnt/mg && tar -xzf /source-root/backup.tar.gz -C /mnt/solr && echo 'Restore completed'  "
 
-  seed-data:
-    build: 
+  cli:
+    build:
       context: .
-      dockerfile: ./dockerfiles/Dockerfile.importer
-    restart: "no"
-    tty: true
+      dockerfile: ./dockerfiles/Dockerfile.cli
+    networks:
+      - interhub
+    environment:
+      - SOLR_URL=http://solr.charles:8983
+      - NANOKER_URL=http://ker.charles:8547
+      - DATABASE_URL=postgresql://postgres:charles_explorer_db_password@postgres.charles:5432/charles_explorer_db?schema=public
+      - MEMGRAPH_URL=bolt://memgraph.charles:7687
+      - DOCKER=1
+    profiles: [ 'cli' ]
     volumes:
       - type: bind
         source: ./explorer.db
-        target: /app/explorer.db
-      - type: bind
-        source: ./packages/feeder/src/transformers.ts
-        target: /app/packages/feeder/src/transformers.ts
-      - type: bind
-        source: ./packages/database-scripts/
-        target: /app/packages/database-scripts/
-      - type: bind
-        source: ./.env
-        target: /app/.env
-    profiles: ['seeder']
-    networks:
-        interhub:    
-            aliases:
-              - seeder.charles
-    command:
-      - /bin/sh
-      - -c
-      - |
-        cd /app
-        cp /app/.env /app/packages/prisma
-        cd /app/packages/prisma
-        npx prisma migrate deploy
-        cd /app/packages/feeder
-        npx ts-node src/index.ts
-        cd /app
-        rm -f graph.db
-        sqlite3 /app/explorer.db < /app/packages/database-scripts/sqlite-graph.sql
+        target: /app/cli/explorer.db
+    command: ["node", "/app/cli/index.mjs"]
 
 networks:
   interhub:
