@@ -4,7 +4,9 @@
 export const loader = async ({ request }) => {   
     const sitemapUrl = new URL('/sitemap.xml', request.url);
 
-    return new Response(`Sitemap: ${sitemapUrl.toString()}`,{
+    return new Response(`
+      Disallow: /*?*query=
+      Sitemap: ${sitemapUrl.toString()}`,{
         status: 200,
         headers: {
           "Content-Type": "text/plain",
