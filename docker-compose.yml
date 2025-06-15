@@ -19,6 +19,10 @@ services:
       interhub:
         aliases:
           - web.charles
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
     profiles: ['app']
     depends_on:
       solr:
