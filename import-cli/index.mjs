@@ -116,18 +116,26 @@ async function exportTablesToCsv() {
 }
 
 async function importTablesToPostgres() {
-    scpTunnel({
+    const $scp = scpTunnel({
         url: 'root@postgres.charles',
         password: 'password',
-    })({
-        source: csvOutputDir,
-        destination: '/tmp/csv',
+    });
+    const $$ = sshTunnel({
+        url: 'root@postgres.charles',
+        password: 'password',
     });
 
-    const $$ = sshTunnel({
-        password: 'password',
-        url: 'root@postgres.charles',
-    });
+    $$('mkdir -p /tmp/csv');
+
+    fs.readdirSync(csvOutputDir)
+        .filter(file => file.startsWith('PSQL'))
+        .forEach(file => {
+            console.log(`Copying ${file} to /tmp/csv/${file} on postgres.charles...`);
+            $scp({
+                source: path.join(csvOutputDir, file),
+                destination: path.join('/tmp/csv', file),
+            });
+        });
 
     $$('psql -U postgres -d charles_explorer_db -c "SET session_replication_role = \'replica\'"');
 
@@ -138,7 +146,7 @@ async function importTablesToPostgres() {
         const fileName = path.join(csvOutputDir, `${tableName}.csv`);
         const postgresTableName = tableName.slice(5); // Remove the PSQL_ prefix
         const columns = fs.openSync(fileName, 'r');
-        
+
         const buffer = Buffer.alloc(1024);
         fs.readSync(columns, buffer, 0, buffer.length, 0);
         const firstLine = buffer.toString().split('\n', 1)[0];
@@ -149,10 +157,10 @@ async function importTablesToPostgres() {
 
         console.log(`psql -U postgres -d charles_explorer_db -c "COPY \\"${postgresTableName}\\" (${columnNames.replaceAll('"', '\\"')}) FROM '/tmp/csv/${tableName}.csv' DELIMITER ',' CSV HEADER;"`);
         $$(`psql -U postgres -d charles_explorer_db -c "COPY \\"${postgresTableName}\\" (${columnNames.replaceAll('"', '\\"')}) FROM '/tmp/csv/${tableName}.csv' DELIMITER ',' CSV HEADER;"`);
-        
+
         console.log(`Imported ${fileName} to PostgreSQL`);
     }
-    
+
     console.log('All CSV files imported to PostgreSQL successfully.');
 
     $$('rm -rf /tmp/csv');
@@ -199,13 +207,13 @@ async function importTablesToSolr() {
         await new Promise((resolve, reject) => {
             fs.createReadStream(fileName)
                 .pipe(csvParser())
-                .on('data', (row) => {
+                .on('data', async (row) => {
                     records.push(row);
                     recordCount++;
 
                     if (records.length === 10000) {
                         const batch = records.splice(0, 10000);
-                        uploadBatchToSolr(solrCoreName, batch, records);
+                        await uploadBatchToSolr(solrCoreName, batch, records);
                     }
                 })
                 .on('end', async () => {
@@ -222,12 +230,12 @@ async function importTablesToSolr() {
 
         console.log(`Imported ${fileName} to Solr`);
     }
-    
+
     console.log('All CSV files imported to Solr successfully.');
 
-    function uploadBatchToSolr(solrCoreName, batch, records, commit = false) {
+    async function uploadBatchToSolr(solrCoreName, batch, records, commit = false) {
         const commitQueryParam = commit ? '?commit=true' : '';
-        fetch(`http://solr.charles:8983/solr/${solrCoreName.toLowerCase()}/update${commitQueryParam}`, {
+        await fetch(`http://solr.charles:8983/solr/${solrCoreName.toLowerCase()}/update${commitQueryParam}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(batch),
