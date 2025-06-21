@@ -1,18 +1,35 @@
 services:
+  nginx:
+    build:
+      context: .
+      dockerfile: ./dockerfiles/Dockerfile.nginx
+    ports:
+      - "8080:8080"
+    networks:
+      - interhub
+    profiles: ['live-app']
+    restart: unless-stopped
+
   web:
     build:
       context: .
       dockerfile: ./dockerfiles/Dockerfile.app
     ports:
       - "8080:3000"
-    networks:
-      - interhub
     profiles: [ 'live-app' ]
     environment:
       - SOLR_URL=http://solr.charles:8983
       - NANOKER_URL=http://ker.charles:8547
       - DATABASE_URL=postgresql://postgres:charles_explorer_db_password@postgres.charles:5432/charles_explorer_db?schema=public
       - MEMGRAPH_URL=bolt://memgraph.charles:7687
+    networks:
+      interhub:
+        aliases:
+          - web.charles
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
     depends_on:
       solr:
         condition: service_started

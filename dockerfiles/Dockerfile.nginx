@@ -1,0 +1,12 @@
+FROM nginx
+
+RUN apt update && apt remove -y nginx* && apt install -y nginx-full \
+    && apt install -y libnginx-mod-http-geoip geoip-database
+
+RUN mkdir -p /usr/share/GeoIP \
+    && cd /usr/share/GeoIP  \
+    && curl https://centminmod.com/centminmodparts/geoip-legacy/GeoIP.dat.gz -o GeoIP.dat.gz \
+    && gunzip -f GeoIP.dat.gz
+
+COPY nginx.conf /etc/nginx/nginx.conf
+#COPY geoip.conf /etc/nginx/conf.d/geoip.conf
