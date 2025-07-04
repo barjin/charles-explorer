@@ -263,6 +263,40 @@ async function importTablesToSolr() {
     }
 }
 
+async function importTablesToMemgraph() {
+    const $scp = scpTunnel({
+        url: 'root@memgraph.charles',
+        password: 'password',
+    });
+    const $$ = sshTunnel({
+        url: 'root@memgraph.charles',
+        password: 'password',
+    });
+
+    $$('mkdir -p /tmp/csv');
+
+    [
+        'MEMGRAPH_Person.csv',
+        'MEMGRAPH_Publication.csv',
+        'PSQL__PersonToPublication.csv',
+    ]
+        .forEach(file => {
+            console.log(`Copying ${file} to /tmp/csv/${file} on memgraph.charles...`);
+            $scp({
+                source: path.join(csvOutputDir, file),
+                destination: path.join('/tmp/csv', file),
+            });
+        });
+
+    console.log(`Copying import.cypher to /tmp/csv/import.cypher on memgraph.charles...`);
+    $scp({
+        source: path.join(import.meta.dirname, 'import.cypher'),
+        destination: path.join('/tmp/csv', 'import.cypher'),
+    });
+
+    $$('bash -c "cat /tmp/csv/import.cypher | mgconsole"');
+}
+
 // Main function
 async function main() {
     try {
@@ -272,6 +306,7 @@ async function main() {
         await exportTablesToCsv();
         await importTablesToPostgres();
         await importTablesToSolr();
+        await importTablesToMemgraph();
     } catch (err) {
         console.error(err);
     } finally {

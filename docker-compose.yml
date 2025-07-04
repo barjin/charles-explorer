@@ -14,8 +14,6 @@ services:
     build:
       context: .
       dockerfile: ./dockerfiles/Dockerfile.app
-    ports:
-      - "8080:3000"
     profiles: [ 'live-app' ]
     environment:
       - SOLR_URL=http://solr.charles:8983
@@ -56,7 +54,9 @@ services:
           - solr.charles
 
   memgraph:
-    image: memgraph/memgraph-mage
+    build:
+      context: ./dockerfiles
+      dockerfile: ./Dockerfile.memgraph
     ports:
       - "7687:7687"
     hostname: memgraph
