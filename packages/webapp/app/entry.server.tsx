@@ -12,6 +12,24 @@ import { resolve } from "node:path";
 
 const ABORT_DELAY = 5000;
 
+const loadEnvironment = () => {
+  const envVars = {
+      SOLR_URL: `http://localhost:8983`,
+      NANOKER_URL: `http://localhost:8547`,
+      DATABASE_URL: `postgresql://postgres:charles_explorer_db_password@localhost:5432/charles_explorer_db?schema=public`,
+      MEMGRAPH_URL: `bolt://localhost:7687`,
+  };
+
+  // Load the environment variables into process.env
+  Object.entries(envVars).forEach(([key, value]) => {
+      process.env[key] ??= value;
+  });
+
+  return envVars;
+};
+
+loadEnvironment();
+
 export default async function handleRequest(
   request: Request,
   responseStatusCode: number,
