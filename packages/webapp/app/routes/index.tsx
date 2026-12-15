@@ -13,7 +13,9 @@ import { useTranslation } from 'react-i18next';
 import remixi18n from '~/i18next.server';
 import Topbar from "~/components/Topbar/Topbar"
 
-import { Visualizer } from "~/components/WordCloud/Visualizer";
+import { Visualizer } from "~/components/Visualization/Visualizer";
+import { ModalProvider } from "~/utils/providers/ModalContext"
+import { Modal, modalTypes } from "~/components/Modal/Modal"
 
 /**
  * Redirects the user from the root of the website to a random search query.
@@ -66,28 +68,33 @@ export default function Index() {
   const matches = useMatches();  
   const context = matches[2]?.id === 'routes/$category/index' ? 'search' : 'entity';
 
+  const isModalOpenState = useState(false);
+  const modalTypeState = useState<keyof typeof modalTypes>('info');
+
   return (
     <>
     <GlobalLoading />
     <LangProvider lang={lang} localize={(token) => localize(token, { lang })}>
-      <div className="grid grid-cols-1 xl:grid-cols-3 h-full">
-        <div className="h-full col-span-1 bg-slate-100 box-border flex flex-col xl:h-screen xl:p-4 relative">
-            <Topbar />
-            <div className="bg-white xl:rounded-md xl:rounded-tr-none box-border flex-1 shadow-lg xl:h-screen overflow-hidden">
-              <SearchTool />
-                <div 
-                  ref={scrollRef} 
-                  className="flex justify-start items-start flex-col p-4 xl:h-[89%] xl:overflow-y-auto overflow-x-hidden"
-                  tabIndex={-1}
-                >
-                  <Outlet/>
-                </div>
-            </div>
+      <ModalProvider isOpenState={isModalOpenState} modalTypeState={modalTypeState}>
+        <div className="grid grid-cols-1 xl:grid-cols-3 h-full">
+          <div className="h-full col-span-1 bg-slate-100 box-border flex flex-col xl:h-screen xl:p-4 relative">
+              <Topbar />
+              <div className="bg-white xl:rounded-md xl:rounded-tr-none box-border flex-1 shadow-lg xl:h-screen overflow-hidden">
+                <SearchTool />
+                  <div 
+                    ref={scrollRef} 
+                    className="flex justify-start items-start flex-col p-4 xl:h-[89%] xl:overflow-y-auto overflow-x-hidden"
+                    tabIndex={-1}
+                  >
+                    <Outlet/>
+                  </div>
+              </div>
+          </div>
+          <div className="h-full col-span-2 hidden xl:block">
+            <Visualizer type={searchParams.get('view') ?? 'cloud'} data={matches[2].data} context={context} />
+          </div>
         </div>
-        <div className="h-full col-span-2 hidden xl:block">
-          <Visualizer type={searchParams.get('view') ?? 'cloud'} data={matches[2].data} context={context} />
-        </div>
-      </div>
+      </ModalProvider>
     </LangProvider>
     </>
   )

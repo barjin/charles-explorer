@@ -6,7 +6,9 @@
   "author": "Jindřich Bär",
   "license": "MIT",
   "scripts": {
-    "build": "tsc -P tsconfig.json"
+    "build": "tsc -P tsconfig.json",
+    "generate": "prisma generate",
+    "migrate": "prisma migrate dev"
   },
   "dependencies": {
     "@prisma/client": "^5.2.0",

@@ -130,10 +130,7 @@ export const GraphInternal = memo(
                     h-full 
                     background-slate-50 
                     cursor-pointer
-                    bg-no-repeat
-                    bg-logo-aux
                 `}
-                style={{backgroundSize: '150px', backgroundPosition: '98% 98%'}}
             >
                 {props.children}
             </div>

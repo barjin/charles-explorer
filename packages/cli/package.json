@@ -1,0 +1,9 @@
+{
+  "name": "@charles-explorer/cli",
+  "packageManager": "yarn@4.6.0",
+  "dependencies": {
+    "@charles-explorer/solr-client": "workspace:^",
+    "clipanion": "^4.0.0-rc.4",
+    "zx": "^8.5.3"
+  }
+}

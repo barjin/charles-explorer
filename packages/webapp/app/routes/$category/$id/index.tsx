@@ -16,6 +16,7 @@ import TextField from "~/components/ItemDetail/TextField";
 import RelatedEntities from "~/components/ItemDetail/RelatedEntities";
 
 import { IoClose } from 'react-icons/io5';
+import { t } from "i18next";
 
 function getQueryParam(request, key){
   const url = new URL(request.url);
@@ -88,12 +89,108 @@ async function loadEntities(category, ids) {
     };
 }
 
+export function parsePackedId(id: string) {
+  if(id[0] === '[' && id[id.length - 1] === ']') {
+    return id.slice(1, -1).split('|');
+  }
+  else {
+    return [id]
+  }
+}
+
+async function loadGroup(ids: string[]) {
+  const peopleIds: string[][] = ids.map(parsePackedId);
+
+  const people = await db.person.findMany({
+    where: {
+      id: {
+        in: peopleIds.map(x => x[0])
+      }
+    },
+    include: {
+      faculties: {
+        include: {
+          abbreviations: true,
+          names: true,
+        }
+      },
+      departments: true,
+      names: true,
+    }
+  });
+
+  people.sort((a, b) => {
+    return peopleIds.findIndex(x => x[0] === a.id) - peopleIds.findIndex(x => x[0] === b.id);
+  });
+
+  const [publications] = await Promise.all([
+    db.publication.findMany({
+      where: {
+        AND: peopleIds.map(ids => ({
+          people: {
+            some: {
+              id: {
+                in: ids
+              }
+            }
+          }
+        }))
+      },
+      include: {
+        faculties: {
+          include: {
+            abbreviations: true,
+            names: true,
+          },
+        },
+        names: true,
+      }
+    })
+  ]);
+
+  return {
+    ...people[0],
+    private_id: undefined,
+    publications,
+    classes: [],
+    programmes: [],
+    filters: people.slice(1).map(x => ({...x, private_id: undefined})),
+  }
+}
+
+/**
+ * Recursively traverses the object structure and removes all fields that should be redacted.
+ * @param obj 
+ * @param fields 
+ */
+function redactData(obj: any, redactedFields: string[]): any {
+  if (typeof obj !== 'object' || obj === null) {
+    return obj;
+  }
+
+  if (Array.isArray(obj)) {
+    return obj.map(x => redactData(x, redactedFields));
+  }
+
+  const newObj = {...obj};
+  for (const field of redactedFields) {
+    delete newObj[field];
+  }
+
+  for (const key in newObj) {
+    newObj[key] = redactData(newObj[key], redactedFields);
+  }
+
+  return newObj;
+}
+
+
 export const loader = async ({ request, params }: LoaderArgs) => {
   const { category, id } = params;
   const query = getQueryParam(request, 'query');
   const lang = await remixi18n.getLocale(request);
   const t = await remixi18n.getFixedT(request, 'common');
-  const ids = id?.split(',').filter((x,i,a) => a.indexOf(x) === i);
+  const ids = decodeURIComponent(id)?.split(',').filter((x,i,a) => a.indexOf(x) === i);
 
   if (!isValidEntity(category) || !ids || ids.length === 0) {
     throw new Response(null, {
@@ -102,7 +199,12 @@ export const loader = async ({ request, params }: LoaderArgs) => {
     });
   }
 
-  const loaded = await loadEntities(category, ids);
+  let loaded;
+  if (category === 'person' && ids.length > 1) {
+    loaded = await loadGroup(ids);
+  } else {
+    loaded = await loadEntities(category, ids);
+  }
 
   if (!loaded) {
     throw new Response(null, {
@@ -137,7 +239,7 @@ export const loader = async ({ request, params }: LoaderArgs) => {
 
   data.imageURL = imageURL.toString();
 
-  return data;
+  return redactData(data, ['private_id']);
 }
 
 export function meta({ data }: { data: Awaited<ReturnType<typeof loader>> }) {
@@ -199,8 +301,19 @@ function Filters({filters}: {filters: any[]}) {
             className="p-1 px-2 bg-slate-200 rounded-md shadow-sm mb-2 cursor-pointer flex flex-row items-center justify-between" 
             key={i}
             onClick={() => {
-              const newPathname = pathname.split(',').filter((y) => y !== x.id).join(',');
-              navigate(newPathname + search);
+              const pathSegments = pathname.split('/');
+
+              const lastPathPart = pathSegments.pop();
+              const newPathname = lastPathPart?.split(',').filter((y) => {
+                if(y[0] === '[') {
+                  return !parsePackedId(decodeURIComponent(y)).some((z) => 
+                    encodeURIComponent(decodeURIComponent(z)) === encodeURIComponent(x.id)
+                  );
+                }
+                return encodeURIComponent(decodeURIComponent(y)) !== encodeURIComponent(x.id)
+              }).join(',');
+
+              navigate([...pathSegments, newPathname].join('/') + search);
             }}
           >
             <span>
@@ -238,9 +351,7 @@ export default function Index() {
           return (localize(data[x as keyof typeof data] as any)?.trim()?.length ?? -1) > 0
         }).length === 0 && (
           <p className="text-stone-600 font-sans font-normal text-1xl py-2">
-            Pro {
-              `${data.category === 'person' ? 'tuto osobu' : data.category === 'publication' ? 'tuto publikaci' : data.category === 'class' ? 'tento předmět' : 'tento program'}`
-            } bohužel nemáme k dispozici žádný popis.
+            {t('no_better_description', { thisTypeAccusative: t(`this_${data.category}_accusative`) })}
           </p>
         )
       }

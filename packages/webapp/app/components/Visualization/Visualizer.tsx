@@ -5,9 +5,13 @@ import { Tooltip } from "react-tooltip";
 import { useParams, useSearchParams } from "@remix-run/react"
 import { useTranslation } from "react-i18next";
 
-import { SunburstView } from "~/components/WordCloud/Sunburst";
-import { WordCloud } from "~/components/WordCloud/WordCloud";
-import { NetworkView } from "~/components/WordCloud/NetworkView"
+import { SunburstView } from "~/components/Visualization/Sunburst";
+import { WordCloud } from "~/components/Visualization/WordCloud";
+import { NetworkView } from "~/components/Visualization/NetworkView"
+
+import csLogo from '~/assets/uk-logo-horizontal-cs.png'
+import enLogo from '~/assets/uk-logo-horizontal-en.png'
+import matfyzLogo from '~/assets/matfyz.png'
 
 export const viewTypes = [
     { name: 'cloud', icon: MdCloudQueue, component: WordCloud, tooltipLocalizationKey: 'views.wordcloud' },
@@ -51,33 +55,56 @@ function ViewmodeSwitch() {
     )
 }
 
+function FacultyLogos() {
+    const { i18n } = useTranslation();
+
+    return (
+      <div 
+        className={`
+          absolute 
+          right-0 
+          bottom-0 
+          px-4
+          pb-4
+          py-2
+          flex flex-row justify-center items-center 
+          bg-slate-100
+          rounded-3xl`
+        }
+        style={{
+          boxShadow: '0px 0px 10px 10px rgb(241 245 249)'
+        }}>
+        <a href="https://cuni.cz/" target="_blank" rel="noopener">
+          <img src={i18n.language === 'cs' ? csLogo : enLogo} alt="UK logo" className="h-16"/>
+        </a>
+        <a href={`https://www.mff.cuni.cz/${i18n.language ?? 'en'}`} target="_blank" rel="noopener">
+          <img src={matfyzLogo} alt="MFF logo" className="h-16"/>
+        </a>
+      </div>
+    )
+}
+
 export function Visualizer({ type, data, context }) {
   const { category } = useParams();
-  let showSunburst = category === 'person' && type === 'sunburst' && context === 'entity';
-  let showNetwork = category === 'person' && type === 'network';
-  let showCloud = !showSunburst && !showNetwork;
-
-  if (category === 'person' && showCloud) {
-    showNetwork = true;
-    showCloud = false;
-  }
+  const personDetailView = category === 'person' && context === 'entity';
+  
 
   return (
       <div className="w-full h-full relative">
           {
+            personDetailView &&
             <div className="absolute h-full -left-4">
                 <ViewmodeSwitch />
             </div>
           }
           {
-            showCloud && <WordCloud {...{data, context}}/>
+            (personDetailView && (
+              (type === 'sunburst' && <SunburstView  {...{data, context}} />) ||
+              <NetworkView {...{data, context}} />
+            )) || 
+            <WordCloud {...{data, context}}/>
           }
-          {
-            showSunburst && <SunburstView  {...{data, context}} />
-          }
-          {
-            showNetwork && <NetworkView {...{data, context}} />
-          }
+          <FacultyLogos />
       </div>
   )
 }

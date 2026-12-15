@@ -1,0 +1,150 @@
+DELETE from PSQL__ClassAnnotation where 1=1;
+DELETE from PSQL__ClassNames where 1=1;
+DELETE from PSQL__ClassSyllabus where 1=1;
+DELETE from PSQL__ClassToDepartment where 1=1;
+DELETE from PSQL__ClassToFaculty where 1=1;
+DELETE from PSQL__ClassToPerson where 1=1;
+DELETE from PSQL__ClassToProgramme where 1=1;
+
+-- Index for PSQL_TEXT
+CREATE INDEX IF NOT EXISTS idx_psql_text_id ON PSQL_TEXT(id);
+
+-- Index for DEPARTMENT
+CREATE INDEX IF NOT EXISTS idx_department_dept_id ON DEPARTMENT(DEPT_ID);
+
+-- Indexes for PERSON
+CREATE INDEX IF NOT EXISTS idx_person_person_id ON PERSON(PERSON_ID);
+CREATE INDEX IF NOT EXISTS idx_person_person_whois_id ON PERSON(PERSON_WHOIS_ID);
+
+-- Indexes for STUDY_PROGRAMME_CLASS
+CREATE INDEX IF NOT EXISTS idx_spc_class_id ON STUDY_PROGRAMME_CLASS(CLASS_ID);
+CREATE INDEX IF NOT EXISTS idx_spc_id ON STUDY_PROGRAMME_CLASS(ID);
+
+-- Index for STUDY_PROGRAMME
+CREATE INDEX IF NOT EXISTS idx_study_programme_id ON STUDY_PROGRAMME(ID);
+
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL__ClassAnnotation(A, B)
+SELECT CLASS_ID, ROWID + (SELECT max_id FROM MaxTextID) AS text_id
+FROM CLASS
+WHERE length(ANNOTATION_CS) > 0;
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL_TEXT(id, lang, value)
+SELECT ROWID + (SELECT max_id FROM MaxTextID) AS text_id, 'cs', ANNOTATION_CS
+FROM CLASS
+WHERE length(ANNOTATION_CS) > 0;
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL__ClassAnnotation(A, B)
+SELECT CLASS_ID, ROWID + (SELECT max_id FROM MaxTextID) AS text_id
+FROM CLASS
+WHERE length(ANNOTATION_EN) > 0;
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL_TEXT(id, lang, value)
+SELECT ROWID + (SELECT max_id FROM MaxTextID) AS text_id, 'en', ANNOTATION_EN
+FROM CLASS
+WHERE length(ANNOTATION_EN) > 0;
+
+-- do the same for CLASS_NAME (PSQL__ClassNames, CLASS_NAME_CS, CLASS_NAME_EN)
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL__ClassNames(A, B)
+SELECT CLASS_ID, ROWID + (SELECT max_id FROM MaxTextID) AS text_id
+FROM CLASS
+WHERE length(CLASS_NAME_CS) > 0;
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL_TEXT(id, lang, value)
+SELECT ROWID + (SELECT max_id FROM MaxTextID) AS text_id, 'cs', CLASS_NAME_CS
+FROM CLASS
+WHERE length(CLASS_NAME_CS) > 0;
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL__ClassNames(A, B)
+SELECT CLASS_ID, ROWID + (SELECT max_id FROM MaxTextID) AS text_id
+FROM CLASS
+WHERE length(CLASS_NAME_EN) > 0;
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL_TEXT(id, lang, value)
+SELECT ROWID + (SELECT max_id FROM MaxTextID) AS text_id, 'en', CLASS_NAME_EN
+FROM CLASS
+WHERE length(CLASS_NAME_EN) > 0;
+
+-- do the same for CLASS_SYLLABUS (PSQL__ClassSyllabus, SYLLABUS_CS, SYLLABUS_EN)
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL__ClassSyllabus(A, B)
+SELECT CLASS_ID, ROWID + (SELECT max_id FROM MaxTextID) AS text_id
+FROM CLASS
+WHERE length(SYLABUS_CS) > 0;
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL_TEXT(id, lang, value)
+SELECT ROWID + (SELECT max_id FROM MaxTextID) AS text_id, 'cs', SYLABUS_CS
+FROM CLASS
+WHERE length(SYLABUS_CS) > 0;
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL__ClassSyllabus(A, B)
+SELECT CLASS_ID, ROWID + (SELECT max_id FROM MaxTextID) AS text_id
+FROM CLASS
+WHERE length(SYLABUS_EN) > 0;
+
+WITH MaxTextID AS (
+    SELECT COALESCE(MAX(id + 0), 0) AS max_id FROM PSQL_TEXT
+)
+INSERT INTO PSQL_TEXT(id, lang, value)
+SELECT ROWID + (SELECT max_id FROM MaxTextID) AS text_id, 'en', SYLABUS_EN
+FROM CLASS
+WHERE length(SYLABUS_EN) > 0;
+
+-- fill the PSQL__ClassToDepartment with SELECT CLASS_ID, DEPT_ID from class
+INSERT INTO PSQL__ClassToDepartment(A, B)
+SELECT DISTINCT CLASS_ID, DEPT_ID
+FROM CLASS
+WHERE DEPT_ID in (SELECT DEPT_ID FROM DEPARTMENT);
+
+-- fill the PSQL__ClassToFaculty with SELECT CLASS_ID, FACULTY_ID from class
+INSERT INTO PSQL__ClassToFaculty(A, B)
+SELECT DISTINCT CLASS_ID, FACULTY_ID
+FROM CLASS
+WHERE length(FACULTY_ID) > 0;
+
+-- fill the PSQL__ClassToPerson with SELECT CLASS_ID, TEACHER_ID from class.
+-- The TEACHER_ID is a key of PERSON table, but in the ClassToPerson we want to store PERSON_WHOIS_ID from the PERSON table.
+-- So we need to join the PERSON table with CLASS table on TEACHER_ID and PERSON_ID.
+INSERT INTO PSQL__ClassToPerson(A, B)
+SELECT DISTINCT CLASS_ID, PERSON_WHOIS_ID
+FROM CLASS
+JOIN PERSON ON TEACHER_ID = PERSON_ID
+WHERE length(TEACHER_ID) > 0 AND length(PERSON_WHOIS_ID) > 0;
+
+-- do the same with PSQL__ClassToProgramme (STUDY_PROGRAMME_CLASS, CLASS_ID, STUDY_PROGRAMME_ID)
+INSERT INTO PSQL__ClassToProgramme(A, B)
+SELECT DISTINCT CLASS_ID, ID
+FROM STUDY_PROGRAMME_CLASS
+WHERE CLASS_ID in (SELECT CLASS_ID FROM CLASS) AND 
+      ID in (SELECT ID FROM STUDY_PROGRAMME);

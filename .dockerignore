@@ -1,11 +1,18 @@
 **/node_modules/
-**/solr-data/
 **/postgres-data/
 **/scripts/
+**/dockerfiles/
 
 **/packages/nanoker
+**/docs/
 
 **/.git
 **/explorer.db
+**/explorer.working.db
+**/graph.db
+**/*.csv
+*.pickle
+**/build/
 
-!**/.env
+**/.env
+

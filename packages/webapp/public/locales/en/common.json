@@ -25,6 +25,14 @@
         "betaDescription": "The beta version is a testing version of the application. It is not yet fully functional and may contain errors. If you encounter any errors, don't hesitate to contact us!",
         "currentBetaFeatures": "Current beta features"
     },
+    "export": {
+        "exportCurrentData": "Export current view",
+        "exportTitle": "Data export",
+        "exportDescription": "Download data from the current view in the selected format. Note that the export may take a while to generate. Hierarchical formats (e.g. JSON or XML) are in general more suitable for Charles Explorer exports.",
+        "exportEncoding": "Every Charles Explorer file is UTF-8 encoded. The CSV export uses comma as a separator and double quotes as a quote character (not required for values without special characters).",
+        "exportFormat": "Export format",
+        "exportAs": "Export as"
+    },
     "views": {
         "wordcloud": "Topics",
         "network": "Social network",
@@ -34,15 +42,19 @@
     "class_one": "class",
     "class_other": "classes",
     "thisClass": "this class",
+    "this_class_accusative": "this class",
     "person_one": "person",
     "person_other": "people",
     "thisPerson": "this person",
+    "this_person_accusative": "this person",
     "publication_one": "publication",
     "publication_other": "publications",
     "thisPublication": "this publication",
+    "this_publication_accusative": "this publication",
     "programme_one": "study programme",
     "programme_other": "study programmes",
     "thisProgramme": "this study programme",
+    "this_programme_accusative": "this study programme",
     "relevant_one": "relevant",
     "relevant_other": "relevant",
     "matches": "{{ thisType }} is also relevant to the query \"{{query}}\"",
@@ -56,8 +68,8 @@
     "takingTooLong": "Taking too long?",
     "contactUsAt": "Contact us at",
     "rootMetaDesc": "Discover the academic world of Charles University in Prague with the Charles Explorer app. Seamlessly search courses, connect with professors, explore publications, and find your ideal study program.",
-    "unknownFaculty": "{{ type }} at CUNI",
     "loadMore": "Load more",
+    "unknownFaculty": "{{ type }} without faculty affiliation",
     "common": "common",
     "at": "at",
     "show": "Show",
@@ -65,6 +77,9 @@
     "filterActive": "Filtering collaborations with:",
     "legend": "Legend",
     "EXTERNAL": "External academic staff",
+    "EXTERNAL_INFERRED": "Person without affiliation with CUNI",
     "INTERNAL": "Academic staff",
-    "OTHER": "External person"
+    "OTHER": "External person",
+    "CUNI": "CUNI",
+    "no_better_description": "Unfortunately, we do not have a better description for {{ thisTypeAccusative }}."
 }

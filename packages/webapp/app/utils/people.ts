@@ -1,4 +1,4 @@
-export function stripTitles(nameWithTitles: string): string {
+export function stripTitles(nameWithTitles?: string): string {
   const titles = [
     'Mgr.',
     'et', 
@@ -35,7 +35,13 @@ export function stripTitles(nameWithTitles: string): string {
     'profesor',
     'Univerzity',
     'Karlovy',
+    'PhD',
+    'MBA',
   ]
 
-  return nameWithTitles.split(' ').filter(x => !x.endsWith('.') && !x.endsWith(',') && !titles.includes(x) && !titles.includes(`${x},`)).join(' ')
+  return nameWithTitles?.split(' ').filter(x => !x.endsWith('.') && !x.endsWith(',') && !titles.includes(x) && !titles.includes(`${x},`)).join(' ') ?? '';
+}
+
+export function normalizeName(name: string): string {
+  return stripTitles(name).toLowerCase().split(' ').sort().join(' ');
 }
