@@ -16,7 +16,7 @@ const loadEnvironment = () => {
   const envVars = {
       SOLR_URL: `http://localhost:8983`,
       NANOKER_URL: `http://localhost:8547`,
-      DATABASE_URL: `postgresql://postgres:charles_explorer_db_password@localhost:5432/charles_explorer_db?schema=public`,
+      DATABASE_URL: `postgresql://postgres:${process.env.POSTGRES_PASSWORD}@localhost:5432/charles_explorer_db?schema=public`,
       MEMGRAPH_URL: `bolt://localhost:7687`,
   };
 

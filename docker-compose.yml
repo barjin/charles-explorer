@@ -18,7 +18,7 @@ services:
     environment:
       - SOLR_URL=http://solr.charles:8983
       - NANOKER_URL=http://ker.charles:8547
-      - DATABASE_URL=postgresql://postgres:charles_explorer_db_password@postgres.charles:5432/charles_explorer_db?schema=public
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD}@postgres.charles:5432/charles_explorer_db?schema=public
       - MEMGRAPH_URL=bolt://memgraph.charles:7687
     networks:
       interhub:
@@ -129,7 +129,7 @@ services:
           memory: "1G"
     profiles: [ 'live-app', 'dev-app' ]
     environment:
-      POSTGRES_PASSWORD: charles_explorer_db_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       PGDATA: /var/lib/postgresql/data/pgdata
     networks:
       interhub:
@@ -171,7 +171,7 @@ services:
     environment:
       - SOLR_URL=http://solr.charles:8983
       - NANOKER_URL=http://ker.charles:8547
-      - DATABASE_URL=postgresql://postgres:charles_explorer_db_password@postgres.charles:5432/charles_explorer_db?schema=public
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD}@postgres.charles:5432/charles_explorer_db?schema=public
       - MEMGRAPH_URL=bolt://memgraph.charles:7687
       - DOCKER=1
     profiles: [ 'cli' ]
