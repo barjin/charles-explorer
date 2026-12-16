@@ -20,6 +20,7 @@ RUN yarn --inline-builds
 # COPY ./packages/prisma ./app/packages/prisma
 # COPY ./packages/solr-client ./app/packages/solr-client
 
+RUN yarn workspace @charles-explorer/prisma generate
 RUN yarn workspace @charles-explorer/webapp build
 WORKDIR /app
 
