@@ -42,6 +42,16 @@ async function listAllTables() {
     return db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name);
 }
 
+// The imports below replace the live data, so stop if any of their source tables came out empty
+async function assertImportTablesNotEmpty() {
+    const tableNames = (await listAllTables()).filter(name => name.trim().startsWith('PSQL_') || name.trim().startsWith('SOLR_') || name.trim().startsWith('MEMGRAPH_'));
+    const emptyTables = tableNames.filter(name => db.prepare(`SELECT 1 FROM "${name}" LIMIT 1`).get() === undefined);
+
+    if (emptyTables.length > 0) {
+        throw new Error(`Refusing to import, these tables are empty: ${emptyTables.join(', ')}`);
+    }
+}
+
 async function initializeDBSchema() {
     [
         'yarn --immutable',
@@ -66,14 +76,15 @@ async function executeSqlFiles() {
         const pragmas = 'pragma journal_mode = WAL; pragma synchronous = 0; PRAGMA page_size = 65536; PRAGMA cache_size = -60000; PRAGMA mmap_size = 16000000000; pragma journal_mode = off;\n';
         const sqlContent = `${pragmas}BEGIN;\n${fs.readFileSync(file, 'utf-8')}\nEND;`;
 
-        const sqlProcess = spawnSync('time', ['sqlite3', dbPath], {
+        const sqlProcess = spawnSync('time', ['sqlite3', '-bail', dbPath], {
             input: sqlContent,
             stdio: ['pipe', 'ignore', 'inherit'],
         });
 
-        if (sqlProcess.error) {
-            console.error(`Error executing SQL from file ${file}:`, sqlProcess.error.message);
-            throw sqlProcess.error;
+        if (sqlProcess.error || sqlProcess.status !== 0) {
+            const error = sqlProcess.error ?? new Error(`sqlite3 exited with status ${sqlProcess.status}`);
+            console.error(`Error executing SQL from file ${file}:`, error.message);
+            throw error;
         }
     }
 }
@@ -291,6 +302,7 @@ async function main() {
         db = new DatabaseSync(dbPath);
         await initializeDBSchema();
         await executeSqlFiles();
+        await assertImportTablesNotEmpty();
         await exportTablesToCsv();
         await importTablesToPostgres();
         await importTablesToSolr();
