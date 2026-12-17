@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import sqlite3 from 'sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 import { spawnSync } from 'child_process';
 import csvParser from 'csv-parser';
 
@@ -35,24 +35,11 @@ const dbPath = path.resolve(import.meta.dirname, 'explorer.working.db');
 const csvOutputDir = path.join(import.meta.dirname, 'csv');
 const sqlFilesDir = path.join(import.meta.dirname, 'sql-files');
 
-// Initialize SQLite database
-const db = new sqlite3.Database(dbPath, (err) => {
-    if (err) {
-        console.error('Error opening database:', err.message);
-        process.exit(1);
-    }
-});
+// Opened in main(), after explorer.db is copied to dbPath
+let db;
 
 async function listAllTables() {
-    return new Promise((resolve, reject) => {
-        db.all("SELECT name FROM sqlite_master WHERE type='table'", (err, rows) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(rows.map(row => row.name));
-            }
-        });
-    });
+    return db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name);
 }
 
 async function initializeDBSchema() {
@@ -301,6 +288,7 @@ async function importTablesToMemgraph() {
 async function main() {
     try {
         fs.copyFileSync(originalDbPath, dbPath);
+        db = new DatabaseSync(dbPath);
         await initializeDBSchema();
         await executeSqlFiles();
         await exportTablesToCsv();
@@ -310,11 +298,11 @@ async function main() {
     } catch (err) {
         console.error(err);
     } finally {
-        db.close((err) => {
-            if (err) {
-                console.error(err);
-            }
-        });
+        try {
+            db?.close();
+        } catch (err) {
+            console.error(err);
+        }
     }
 }
 

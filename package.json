@@ -20,7 +20,6 @@
     "autoprefixer": "^10.4.14",
     "concurrently": "^8.2.0",
     "eslint": "^8.48.0",
-    "node-gyp": "^12.4.0",
     "postcss": "^8.4.24",
     "prisma": "^5.2.0",
     "tailwindcss": "^3.3.2",
@@ -28,7 +27,8 @@
     "typescript": "^5.8.3"
   },
   "resolutions": {
-    "fflate@npm:0.7.3": "0.7.5"
+    "fflate@npm:0.7.3": "0.7.5",
+    "tar@npm:^6.1.11": "^8.0.2"
   },
   "packageManager": "yarn@4.6.0+sha224.acd0786f07ffc6c933940eb65fc1d627131ddf5455bddcc295dc90fd"
 }
