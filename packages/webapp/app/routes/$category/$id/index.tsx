@@ -133,10 +133,13 @@ async function loadGroup(ids: string[]) {
     return null;
   }
 
+  // Filters pointing at people who no longer exist are ignored
+  const foundIds = new Set(people.map(x => x.id));
+
   const [publications] = await Promise.all([
     db.publication.findMany({
       where: {
-        AND: peopleIds.map(ids => ({
+        AND: peopleIds.filter(ids => foundIds.has(ids[0])).map(ids => ({
           people: {
             some: {
               id: {
