@@ -1,15 +1,20 @@
-FROM node:lts-alpine
+FROM node:24-alpine
+
+RUN apk add --no-cache openssh-client sshpass openssl sqlite
+
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 YARN_NODE_LINKER=node-modules
+RUN corepack enable && corepack install -g yarn@4.6.0
 
 COPY ./import-cli/package.json /app/package.json
 COPY ./import-cli/yarn.lock /app/yarn.lock
 
 WORKDIR /app
-RUN yarn --immutable
-
-RUN apk add --no-cache openssh-client sshpass openssl sqlite
+RUN yarn install --immutable
 
 COPY ./import-cli /app/cli
 COPY ./packages/prisma /app/packages/prisma
+# index.mjs runs `yarn --immutable` in packages/prisma, so it needs its own installed project
+RUN cd /app/packages/prisma && touch yarn.lock && yarn install
 COPY ./solr-data/data/configsets /app/solr-configsets
 
 
