@@ -1,9 +1,10 @@
 #!/bin/bash
 yum install sqlite -y
 
-table_names=(FACULTY DEPARTMENT PERSON CLASS PUBLICATION PUBLICATION_AUTHOR STUDY_PROGRAMME STUDY_PROGRAMME_CLASS PUBLICATION_KEYWORDS)
+table_names=(FACULTY DEPARTMENT PERSON CLASS PUBLICATION PUBLICATION_AUTHOR STUDY_PROGRAMME STUDY_PROGRAMME_CLASS PUBLICATION_KEYWORDS PUBLICATION_AUTHOR_ALL)
 
-set NLS_LANG=CZECH_CZECH REPUBLIC.AL32UTF8
+
+set NLS_LANG="CZECH_CZECH REPUBLIC.AL32UTF8"
 export NLS_LANG="CZECH_CZECH REPUBLIC.AL32UTF8"
 
 for table_name in "${table_names[@]}"
@@ -16,9 +17,10 @@ set long 10000
 set echo off
 set serveroutput on
 set feedback off
+set numw 20
 set markup csv on
 spool /sql/$table_name.csv
-SELECT * FROM $table_name;
+select * from $table_name;
 EOF
 ) > /dev/null
 done
