@@ -33,7 +33,7 @@ function createSubtitle(data) {
 }
 
 async function loadEntities(category, ids) {
-  const [main, ...rest] = 
+  const [main, ...others] = 
     await Promise.all(ids.map(async (id) => 
       db[category as 'class'].findUnique({
         where: {
@@ -69,6 +69,13 @@ async function loadEntities(category, ids) {
       })
     ));
 
+    if (!main) {
+      return null;
+    }
+
+    // Filters pointing at entities that no longer exist are ignored
+    const rest = others.filter(x => x);
+
     return { 
       ...main, 
       private_id: undefined,
@@ -77,7 +84,6 @@ async function loadEntities(category, ids) {
         [x]: main[x]?.filter((item) => rest.every((r) => r[x]?.some((rItem) => rItem.id === item.id)))
       }), {}),
       filters: rest
-        .filter(x => x)
         .map(x => ({
           ...x,
           private_id: undefined,
@@ -123,10 +129,17 @@ async function loadGroup(ids: string[]) {
     return peopleIds.findIndex(x => x[0] === a.id) - peopleIds.findIndex(x => x[0] === b.id);
   });
 
+  if (people[0]?.id !== peopleIds[0][0]) {
+    return null;
+  }
+
+  // Filters pointing at people who no longer exist are ignored
+  const foundIds = new Set(people.map(x => x.id));
+
   const [publications] = await Promise.all([
     db.publication.findMany({
       where: {
-        AND: peopleIds.map(ids => ({
+        AND: peopleIds.filter(ids => foundIds.has(ids[0])).map(ids => ({
           people: {
             some: {
               id: {
