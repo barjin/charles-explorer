@@ -1,3 +1,4 @@
 #!/bin/sh
+# Fed through stdin, psql runs each statement on its own, so one failing correction doesn't roll back the rest
 
-docker compose exec db sh -c "psql -U postgres  -c '\c charles_explorer_db' -c \"$(cat ./packages/db-delta/delta.sql | sed 's/\"/\\\"/g')\""
+docker compose exec -T db psql -U postgres -d charles_explorer_db < ./packages/db-delta/delta.sql
