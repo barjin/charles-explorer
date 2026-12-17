@@ -13,7 +13,7 @@ INSERT INTO PSQL_Publication(id, year, authors, language)
 	SELECT 
 		PUBLICATION_ID, 
 		MAX(PUB_YEAR) AS PUB_YEAR, 
-		"", 
+		'', 
 		'cs' 
 	FROM (
 		SELECT PUBLICATION_ID, PUB_YEAR FROM PUBLICATION
