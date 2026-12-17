@@ -44,7 +44,7 @@ export async function createOGImage({
     ],
   }
 
-  const color = getFacultyColor(faculty.id)
+  const color = getFacultyColor(faculty?.id)
 
   const svg = await satori(
     <div
