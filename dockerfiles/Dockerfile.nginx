@@ -1,12 +1,16 @@
 FROM nginx
 
 RUN apt update && apt remove -y nginx* && apt install -y nginx-full \
-    && apt install -y libnginx-mod-http-geoip geoip-database
+    && apt install -y libnginx-mod-http-geoip2
 
+# DB-IP Lite country database (CC BY 4.0, https://db-ip.com), released monthly.
+# Falls back to last month's file when this month's isn't published yet.
 RUN mkdir -p /usr/share/GeoIP \
-    && cd /usr/share/GeoIP  \
-    && curl https://centminmod.com/centminmodparts/geoip-legacy/GeoIP.dat.gz -o GeoIP.dat.gz \
-    && gunzip -f GeoIP.dat.gz
+    && cd /usr/share/GeoIP \
+    && URL=https://download.db-ip.com/free/dbip-country-lite \
+    && { curl -fsSL "$URL-$(date -u +%Y-%m).mmdb.gz" -o dbip-country-lite.mmdb.gz \
+      || curl -fsSL "$URL-$(date -u -d "$(date -u +%Y-%m-01) -1 month" +%Y-%m).mmdb.gz" -o dbip-country-lite.mmdb.gz; } \
+    && gunzip -f dbip-country-lite.mmdb.gz
 
 COPY nginx.conf /etc/nginx/nginx.conf
 #COPY geoip.conf /etc/nginx/conf.d/geoip.conf
